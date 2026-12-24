@@ -82,3 +82,15 @@ export const LAVA = [[2152, 694], [2184, 704], [2222, 700], [2262, 716], [2306, 
 // over it. Each castle is a ward (half its width, half its depth) round its middle.
 export const ROSE = { z:2.8, field:[858, 636], w:34, d:25, castles:[[858, 522], [858, 752]], wall:8.4 };
 export const ROSEMARCH = isle('Rosemarch', blob(858, 637, 112, 160, 5.2, 0.045), (() => { let sh: Pt[]; return (x: number, y: number) => { sh ??= ROSEMARCH.shore; return 0.7 + (ROSE.z - 0.7) * ss(1, 13, edgeDist(sh, x, y)); }; })());
+
+// ---- Halcyon ----
+// The new city on its own island south of the old town: its outline a closed curve through a few points, a basin let into
+// the south side. Where its buildings stand is here, since the ground's lines flow round them.
+export const curve = (pts: Pt[], step = 7, closed = true): Pt[] => { const n = pts.length, out: Pt[] = [], P = (i: number) => closed ? pts[(i + n) % n] : pts[Math.max(0, Math.min(n - 1, i))];
+  for (let i = 0; i < (closed ? n : n - 1); i++) { const a = P(i - 1), b = P(i), c = P(i + 1), d = P(i + 2), m = Math.max(1, Math.round(Math.hypot(c[0] - b[0], c[1] - b[1]) / step)); for (let q = 0; q < m; q++) { const t = q / m, t2 = t * t, t3 = t2 * t; out.push([0, 1].map(k => 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t2 + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t3))); } }
+  if (!closed) out.push(pts[n - 1]); return out; };
+export const CITY2 = { z:3, reed:[58, 505], twins:[178, 512], loop:[345, 498], petals:[487, 490], pebbles:[[505, 598, 27, 52], [557, 610, 24, 43], [548, 657, 27, 60], [499, 649, 22, 39]], swell:[216, 662], farm:[40, 660], station:[196, 591],
+  bridge:{ x:478, y0:284, y1:436, z:10 },
+  track:[[250, 448], [306, 459], [345, 498], [384, 537], [430, 572], [452, 636], [455, 716], [440, 782], [380, 804], [320, 782], [306, 720], [300, 652], [284, 605], [236, 591], [150, 591], [54, 584], [2, 556], [-8, 500], [28, 455], [120, 446], [190, 446]],
+  road:[[475.5, 300], [475.5, 420], [462, 437], [380, 434], [290, 435], [190, 433], [90, 435], [16, 446], [-20, 500], [-18, 580], [10, 612], [80, 607], [160, 608], [240, 609], [300, 588], [360, 584], [420, 557], [480, 550], [550, 549], [598, 536], [604, 490], [580, 450], [530, 436], [494, 436], [480.5, 420], [480.5, 300], [484.5, 288], [478, 281.5], [471.5, 288]] };
+export const HALCYON = isle('Halcyon', curve([[-40, 520], [-30, 452], [40, 424], [140, 419], [260, 421], [370, 420], [478, 424], [580, 424], [652, 452], [680, 525], [668, 610], [680, 690], [644, 740], [560, 752], [480, 746], [428, 728], [413, 690], [400, 650], [374, 622], [342, 615], [327, 634], [350, 668], [354, 710], [328, 744], [250, 752], [140, 745], [50, 750], [-18, 720], [-40, 645], [-30, 580]]), (() => { let sh: Pt[]; return (x: number, y: number) => { sh ??= HALCYON.shore; return 0.8 + (CITY2.z - 0.8) * ss(1, 9, edgeDist(sh, x, y)); }; })());

@@ -36,7 +36,7 @@ import { isleZ } from './isles';
 // Orchard Lane    | 358–440        | 4–117      | north from the roundabout (x 417–427), west along y 61–71 to a turning circle at (373,66);
 //                 |                |            | six houses on lots y 4–61 facing it, a playground y 71–92, a footway up from the shop zebra at x 407
 // Sunset Pier     | 308–352        | 279–317    | neck x 326–334 from the promenade, platform y 297–317: Ferris wheel, carousel, coaster (deck z 1.2)
-export const WORLD = { x0:-60, x1:EAST.x1, y0:-84, y1:900 };
+export const WORLD = { x0:-60, x1:EAST.x1, y0:-84, y1:960 };
 // the woods round both towns: a strip west of the old town, the green belt between the towns, a strip east of Newhaven
 // (on to the foot of Harrow Ridge, drawn with the east country)
 export const WOODS = { west:[-60, 0], belt:[440, 520], east:[960, 1000] };

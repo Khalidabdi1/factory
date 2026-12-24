@@ -42,7 +42,7 @@ controls.listenToKeyEvents(window);
 const WB = [WORLD.x0, WORLD.x1, WORLD.y0, WORLD.y1];
 const VIEWS = [[0, 200, 0, 150], [204, 360, 0, 150], [352, 440, 212, 298], [53, 300, 138, 262], [0, 440, 255, 336], [206, 410, -58, 2], [520, 960, 0, 270], [566, 760, 120, 284], [448, 676, -56, 6], [640, 966, 276, 420],
   [1040, 1640, -40, 250], [1612, 1850, -20, 236], [1348, 1500, 0, 90, 30, 66], [1300, 1880, 286, 406, 0, 60], [1936, 2340, 0, 172, 0, 8],
-  [1046, 1300, 480, 800, 0, 44], [1372, 1756, 490, 790, 0, 60], [1962, 2104, 300, 424, 0, 26], [2156, 2388, 330, 462, 0, 40], [1050, 1218, 300, 430, 0, 30], [1890, 2340, 580, 868, 0, 130], [770, 950, 500, 780, 0, 20]];
+  [1046, 1300, 480, 800, 0, 44], [1372, 1756, 490, 790, 0, 60], [1962, 2104, 300, 424, 0, 26], [2156, 2388, 330, 462, 0, 40], [1050, 1218, 300, 430, 0, 30], [1890, 2340, 580, 868, 0, 130], [770, 950, 500, 780, 0, 20], [-20, 660, 440, 745, 0, 190]];
 // fitZoom frames the whole plate; baseZoom frames the two towns (the plate as it was before the east country), and the
 // closest zoom and the debug look() go by it
 let fitZoom = 1, baseZoom = 1, HOME = CENTER.clone(), goal = null, follow = false, sized = false;
@@ -122,7 +122,7 @@ function select(ent) {
 }
 hooks.forget = forget;
 function forget(ent) { if (selected === ent) select(null); if (hovered === ent) hovered = null; }
-const STILL = ['colosseum', 'isle', 'battle', 'stadium', 'volcano', 'gondola', 'pyramid', 'trebuchet', 'drawbridge', 'factory', 'works', 'lot', 'gate', 'conveyor', 'warehouse', 'shop', 'bank', 'police', 'station', 'building', 'house', 'range', 'lighthouse', 'resident', 'pier', 'ride', 'brtstop', 'line', 'showroom', 'cartower', 'crossing', 'terminal', 'block', 'observatory', 'starbase', 'engine', 'windmill', 'circuit', 'pits', 'tiltyard'];
+const STILL = ['colosseum', 'isle', 'city', 'battle', 'stadium', 'volcano', 'gondola', 'pyramid', 'trebuchet', 'drawbridge', 'factory', 'works', 'lot', 'gate', 'conveyor', 'warehouse', 'shop', 'bank', 'police', 'station', 'building', 'house', 'range', 'lighthouse', 'resident', 'pier', 'ride', 'brtstop', 'line', 'showroom', 'cartower', 'crossing', 'terminal', 'block', 'observatory', 'starbase', 'engine', 'windmill', 'circuit', 'pits', 'tiltyard'];
 const followable = ent => !!ent && !STILL.includes(ent.kind);
 function setFollow(on) { follow = on && followable(selected); $('cardFollow').setAttribute('aria-pressed', follow); }
 function refresh() {
@@ -266,7 +266,7 @@ window.addEventListener('keydown', e => {
   if (e.key.startsWith('Arrow')) { goal = null; setFollow(false); return; }
   const act = { Escape:() => select(null), f:() => setFollow(!follow), F:() => setFollow(!follow), ']':() => cycle(1), '[':() => cycle(-1), ' ':togglePause,
     '+':() => zoomBy(1.4), '=':() => zoomBy(1.4), '-':() => zoomBy(1 / 1.4), '_':() => zoomBy(1 / 1.4), '0':resetView, Home:resetView, t:toggleTheme, T:toggleTheme,
-    n:skipTime, N:skipTime, 1:() => goView(0), 2:() => goView(1), 3:() => goView(2), 4:() => goView(3), 5:() => goView(4), 6:() => goView(5), 7:() => goView(6), 8:() => goView(7), 9:() => goView(8), p:() => goView(9), P:() => goView(9), e:() => goView(10), E:() => goView(10), v:() => goView(11), V:() => goView(11), o:() => goView(12), O:() => goView(12), s:() => goView(13), S:() => goView(13), r:() => goView(14), R:() => goView(14), c:() => goView(15), C:() => goView(15), y:() => goView(16), Y:() => goView(16), k:() => goView(17), K:() => goView(17), a:() => goView(18), A:() => goView(18), g:() => goView(19), G:() => goView(19), m:() => goView(20), M:() => goView(20), b:() => goView(21), B:() => goView(21) }[e.key];
+    n:skipTime, N:skipTime, 1:() => goView(0), 2:() => goView(1), 3:() => goView(2), 4:() => goView(3), 5:() => goView(4), 6:() => goView(5), 7:() => goView(6), 8:() => goView(7), 9:() => goView(8), p:() => goView(9), P:() => goView(9), e:() => goView(10), E:() => goView(10), v:() => goView(11), V:() => goView(11), o:() => goView(12), O:() => goView(12), s:() => goView(13), S:() => goView(13), r:() => goView(14), R:() => goView(14), c:() => goView(15), C:() => goView(15), y:() => goView(16), Y:() => goView(16), k:() => goView(17), K:() => goView(17), a:() => goView(18), A:() => goView(18), g:() => goView(19), G:() => goView(19), m:() => goView(20), M:() => goView(20), b:() => goView(21), B:() => goView(21), h:() => goView(22), H:() => goView(22) }[e.key];
   if (act) { act(); e.preventDefault(); }
 });
 
