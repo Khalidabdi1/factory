@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { FRONT, SIDE, TOP, W } from '../kernel/iso';
 import { Part } from '../kernel/part';
+import { wearing } from '../kernel/paint';
 import { glint, lampLight } from '../kernel/light';
 import { SEA_Z } from '../layout';
 import { ROSE, ROSEMARCH } from '../isles';
@@ -51,7 +52,7 @@ export function buildRosemarch() {
 }
 // ---- the stamps the armies are made of (local: +x forward, feet at 0) ----
 export function hostStamps() {
-  const S: Record<string, Part> = {}, mk = (n: string, f: (p: Part) => void) => { const p = new Part(); f(p); S[n] = p; };
+  const S: Record<string, Part> = {}, mk = (n: string, f: (p: Part) => void) => { const p = new Part(); wearing(n.endsWith('K') ? { kob:'red', body:'steel' } : n.endsWith('N') ? { body:'blue', kob:'steel' } : { body:'wood', kob:'steel' }, () => f(p)); S[n] = p; };
   for (const [s, a, b] of [['N', 'nb', 'kb'], ['K', 'kb', 'nb']] as [string, string, string][]) {
     mk(`man${s}`, p => p.extrude([[-0.15, -0.24, 0.62], [0.15, -0.24, 0.62], [0.13, -0.24, 1.42], [-0.13, -0.24, 1.42]], [0, 0.48, 0], a).box(-0.13, -0.13, 1.44, 0.26, 0.26, 0.24, b).box(-0.17, -0.17, 1.64, 0.34, 0.34, 0.12, a)); mk(`leg${s}`, p => p.box(-0.09, -0.08, -0.72, 0.18, 0.16, 0.74, b)); mk(`shield${s}`, p => p.extrude([[0.34, -0.3, 1.36], [0.34, 0.3, 1.36], [0.34, 0.3, 0.9], [0.34, 0, 0.52], [0.34, -0.3, 0.9]], [0.07, 0, 0], a)); mk(`arm${s}`, p => p.box(-0.07, -0.07, -0.58, 0.14, 0.14, 0.6, a));
     mk(`horse${s}`, p => { p.extrude([[-1.15, -0.32, 0.62], [0.85, -0.32, 0.62], [1.0, -0.32, 1.5], [-1.2, -0.32, 1.5]], [0, 0.64, 0], a).extrude([[0.75, -0.14, 1.3], [1.15, -0.14, 1.25], [1.6, -0.14, 2.05], [1.25, -0.14, 2.2]], [0, 0.28, 0], a).box(1.3, -0.13, 1.85, 0.62, 0.26, 0.3, b); p.seg('line', W(-1.2, 0, 1.45), W(-1.5, 0, 0.7)); }); mk(`hleg${s}`, p => p.box(-0.1, -0.09, -0.95, 0.2, 0.18, 0.95, b)); mk(`rider${s}`, p => p.box(-0.18, -0.24, 1.5, 0.36, 0.48, 0.72, a).box(-0.14, -0.14, 2.22, 0.3, 0.28, 0.3, b).box(-0.1, -0.42, 0.95, 0.24, 0.16, 0.75, b).box(-0.1, 0.26, 0.95, 0.24, 0.16, 0.75, b).box(-0.05, -0.05, 2.5, 0.1, 0.1, 0.26, a));

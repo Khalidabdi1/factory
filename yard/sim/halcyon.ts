@@ -3,6 +3,7 @@ import { hooks, noop, scene } from '../shared';
 import { Host } from '../kernel/host';
 import { clamp, rand, rng, wrap } from '../kernel/math';
 import { pose } from '../kernel/part';
+import { CAR_COATS, CLOTHS, paintOf, repaint } from '../kernel/paint';
 import { Path } from '../kernel/path';
 import { CITY2, FIELD } from '../isles';
 import { SEA_Z } from '../layout';
@@ -37,7 +38,7 @@ export function buildHalcyonSys() {
   }
   const setTrain = (t: any) => { t.groups.forEach((g: any, i: number) => { const q = TRACK.at(t.s - PITCH / 2 - i * PITCH); pose(g, q.x, q.y, q.h, TRACK_Z); if (!i) t.front = q; }); };
   // ---- the pods, the mantas ----
-  const loopers: any[] = []; const loop = (o: any) => { const g = o.proto.clone(); scene.add(g); const e: any = { groups:[g], pick:[0, 0, 1.6], v:0, laps:0, front:null, readout() { return `${this.id} · ${this.info().status}`.toLowerCase(); }, route() { return { path:this.path, s:this.s, closed:true }; }, ...o }; g.userData.entity = e; loopers.push(e); return e; };
+  const loopers: any[] = []; const loop = (o: any) => { const g = repaint(o.proto.clone(), { coat:CAR_COATS[loopers.length % CAR_COATS.length] }); scene.add(g); const e: any = { groups:[g], pick:[0, 0, 1.6], v:0, laps:0, front:null, readout() { return `${this.id} · ${this.info().status}`.toLowerCase(); }, route() { return { path:this.path, s:this.s, closed:true }; }, ...o }; g.userData.entity = e; loopers.push(e); return e; };
   const RIDES = ['nobody, on its way to someone', 'two, asleep', 'one, reading', 'a family of four', 'one and a cello', 'three, arguing about lunch'];
   const pods = Array.from({ length:13 }, (_, i) => loop({ kind:'pod', id:`Pod ${String(i + 1).padStart(2, '0')}`, proto:P.pod, path:ROAD2, s:i * ROAD2.length / 13, top:9.5, z:(q: any) => roadZ(q.x, q.y) + 0.05, ride:RIDES[i % RIDES.length], info() { return { kind:'Pod · nobody at the wheel', title:this.id, status:this.v < 0.5 ? 'letting someone out' : `rolling at ${Math.round(this.v * 3.6)} km/h`, rows:[['Aboard', this.ride], ['Rounds', String(this.laps)]] }; } }));
   const RING = new Path([[380, 700], [392, 730], [386, 760], [340, 760], [-30, 760], [-51, 735], [-51, 430], [-30, 404], [640, 404], [694, 470], [694, 735], [672, 761], [440, 761], [404, 742], [386, 712], [372, 664], [362, 636], [346, 634], [352, 654], [368, 676]], 14, true);
@@ -56,7 +57,7 @@ export function buildHalcyonSys() {
   const host = new Host(cityStamps(), 9000, 13000); quiet(host.g); scene.add(host.g); const ways = GRAINS.map(l => { const S = [0]; for (let i = 1; i < l.length; i++) S.push(S[i - 1] + Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1])); return { l, S, L:S[S.length - 1] }; }).filter(w => w.L > 45), total = ways.reduce((a, w) => a + w.L, 0);
   const walkers = Array.from({ length:210 }, (_, i) => { let r = rng() * total, w = ways[0]; for (const o of ways) { w = o; if ((r -= o.L) < 0) break; } return { w, s:rng() * w.L, d:rng() < 0.5 ? 1 : -1, v:rand(1.0, 1.6), o:rand(-1.1, 1.1), k:rng() < 0.45, ph:rng() * 6, rest:0, i }; });
   const M = new THREE.Matrix4(), Q = new THREE.Matrix4(), T = new THREE.Matrix4(), R = new THREE.Matrix4(); let out = 1;
-  function people() { host.begin(); if (!FAR) for (const p of walkers) { if (p.i / walkers.length > out) continue; const { l, S } = p.w; let i = 1; while (i < S.length - 1 && S[i] < p.s) i++; const f = (p.s - S[i - 1]) / (S[i] - S[i - 1] || 1), a = l[i - 1], b = l[i], dx = b[0] - a[0], dy = b[1] - a[1], q = Math.hypot(dx, dy) || 1; M.makeRotationY(-Math.atan2(dy * p.d, dx * p.d)).setPosition(a[0] + dx * f - dy / q * p.o, Z + 0.03, a[1] + dy * f + dx / q * p.o); const s = p.k ? 'K' : 'N'; host.put(`man${s}`, M, !TINY); const sw = p.rest > 0 ? 0 : Math.sin(p.ph) * 0.5; for (const e of [-1, 1]) { Q.copy(M).multiply(T.makeTranslation(0, 0.74, e * 0.11)).multiply(R.makeRotationZ(sw * e)); host.put(`leg${s}`, Q, !TINY); } } host.end(); }
+  function people() { host.begin(); if (!FAR) for (const p of walkers) { if (p.i / walkers.length > out) continue; const { l, S } = p.w; let i = 1; while (i < S.length - 1 && S[i] < p.s) i++; const f = (p.s - S[i - 1]) / (S[i] - S[i - 1] || 1), a = l[i - 1], b = l[i], dx = b[0] - a[0], dy = b[1] - a[1], q = Math.hypot(dx, dy) || 1; M.makeRotationY(-Math.atan2(dy * p.d, dx * p.d)).setPosition(a[0] + dx * f - dy / q * p.o, Z + 0.03, a[1] + dy * f + dx / q * p.o); const s = p.k ? 'K' : 'N'; host.put(`man${s}`, M, !TINY, paintOf(CLOTHS[p.i % CLOTHS.length])); const sw = p.rest > 0 ? 0 : Math.sin(p.ph) * 0.5; for (const e of [-1, 1]) { Q.copy(M).multiply(T.makeTranslation(0, 0.74, e * 0.11)).multiply(R.makeRotationZ(sw * e)); host.put(`leg${s}`, Q, !TINY); } } host.end(); }
   // ---- the drones ----
   const N = 240, sky = new Host(droneStamp(), N * 8 + 8, 1); quiet(sky.g); scene.add(sky.g); const show: any = { on:false, t:0, day:-1 }, C: V3 = [452, 806, 108], EX = Math.SQRT1_2, F: ((i: number, t: number) => V3)[] = [
     i => { const a = i * 2.39996, r = 3 + 1.55 * Math.sqrt(i); return [376 + r * Math.cos(a), 716 + r * Math.sin(a), SEA_Z + 1]; },

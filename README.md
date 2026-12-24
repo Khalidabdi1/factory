@@ -224,6 +224,8 @@ Each stage only runs as fast as the next one lets it:
 
 ![Halcyon by day: the Reed, the Confluence and the Loop behind, the Petals and Pebble Court to the right, the maglev's track round the basin and the airport in front](docs/halcyon.png)
 
+![Newhaven and its port in colour: the towers' tinted glass, painted flats, red cranes over a ship of coloured boxes, and the woods and hills behind](docs/colour.png)
+
 ![Harbour Point's pleated white shell with its opening over the pitch, the Colosseum beside it and the aqueduct in front](docs/stadium.png)
 
 ## Controls
@@ -240,6 +242,7 @@ Each stage only runs as fast as the next one lets it:
 | Close the card | × button, or click empty ground | `Esc` |
 | Pause | ❚❚ button | `Space` |
 | Light / dark | ◐ button | `T` |
+| Colour, or back to black and white | ⚬⚬⚬ button | `U` |
 
 Some cards have buttons: Look inside on buildings, stations, homes, the Beacon Telescope's dome, Starbase's factory, shop and bays, Knoll Mill and the pit building at Gull Bay, Follow the leader at the circuit, Track on a rocket, Track on an order or a fire, Follow ENG-1 at the fire station, and Follow a new car at Car Works; on the islands, the Colosseum's change between AD 80 and today, Kick off now, Sound the horns, Send up the drones, and Follow on the next flight.
 
@@ -256,6 +259,7 @@ ai-iso-skill draws SVG figures with a small projection kernel. This page keeps t
 - **Same projection.** The skill's `P(x,y,z)` (+x down-right, +y down-left, +z up) is exactly an orthographic camera looking down `(-1,-1,-1)`. `W(x,y,z)` swaps y and z into three.js's y-up world, so the whole scene is written in the skill's coordinates.
 - **Same kernel.** `plane(O,U,V)`, `TOP`, `FRONT`, `SIDE` and `box(x,y,z,w,d,h)` keep their meanings. Doors, windows, ribs, road paint, zebras, signs, clock faces and text are drawn flat in a face's own 2D units and placed with that face's matrix.
 - **Hairlines.** Every edge is a `LineSegments2` exactly 1 CSS pixel wide at any zoom, the WebGL equivalent of `vector-effect: non-scaling-stroke`. Faces are flat, unlit and opaque, so the depth buffer hides lines behind them.
+- **Colour.** The map is drawn in two greys, and can be in colour: press the three rings and it spreads over everything from the middle of the view. Each house, car, coat and container has its own; the sea goes from turquoise over the sand to deep blue; glass carries streaks of sky; clouds drift their shadows over the fields; the sky behind the map turns with the hour, gold at sunrise and sunset; and after dark the windows are lit warm, a few of them cold. The choice is remembered.
 - **Light.** Faces stay flat: a face turned from the sun, or in something's shadow, is its colour one step darker. Lamps light a pool under them, baked into one map of the whole plate, and show as streaks in the sea.
 - **Day and night.** Every colour is a CSS custom property, with one set for dark and one for light. Through the evening the materials slide toward a single night palette. Windows and lamps are two extra fills that light up as everything else darkens.
 - **Section drawings.** The warehouse, the shop, the bank, the fire station, Car Works, the metro stations, the showroom, the main dome on Beacon Hill, Starbase's four buildings, the pit building at Gull Bay and every home have a shell and a cut. The cut follows technical drawings: walls cut low and hatched on the cut, and the roof as an outline only. Knoll Mill, being a tower, is cut the other way: down the middle, its near half taken away, so all five floors show at once.
@@ -275,6 +279,7 @@ three.js and the font are bundled with the site, so it runs without loading anyt
   - `drawCalls()` draws one frame and counts its draw calls (it works in a hidden window too).
   - `order(id)` places an online order now, for that home or any home.
   - `robbery(job, plan, end)` starts a robbery now, when the town is quiet: `job` is `'bank'`, `'shop'` or `'port'`, `plan` is `'surrender'`, `'shootout'`, `'getaway'` or `'foot'`, and `end` (for a getaway) is `'roadblock'`, `'bail'` or `'escape'`. Any left out are chosen as usual.
+  - `colour(on)` turns the colour map on or off at once.
   - `weather(kind, seconds)` brings `'rain'`, `'fog'` or `'clear'`.
   - `fire(id)` starts a chimney fire now, at that house or any house.
   - `train()` brings the next train in now.

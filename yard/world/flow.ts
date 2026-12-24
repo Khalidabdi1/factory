@@ -1,4 +1,5 @@
 import { W } from '../kernel/iso';
+import { GLASSES, wearing } from '../kernel/paint';
 import type { Part } from '../kernel/part';
 import { inside, type Pt } from '../shore';
 import { lcg } from './isle';
@@ -13,7 +14,8 @@ export const egg = (a: number, b: number, n: number, t: number) => 1 / ((Math.ab
 export const oval2 = (cx: number, cy: number, a: number, b: number, n: number, th: number, t: number): [number, number] => { const r = egg(a, b, n, t), u = r * Math.cos(t), v = r * Math.sin(t), c = Math.cos(th), s = Math.sin(th); return [cx + u * c - v * s, cy + u * s + v * c]; };
 // a building of floors: at each a white edge that runs right round, glass set over it (some of it lit), and the terrace left
 // where the floor above is smaller. The top is closed, with a crown rising round it by crown(a).
-export function floors(p: Part, f: Section, o: { z:number, h:number, fl?:number, n?:number, seed?:number, lit?:number, edge?:number, slab?:string, deck?:string, crown?:(a: number) => number, cap?:string, mull?:number, from?:number, to?:number }) {
+export const floors = (p: Part, f: Section, o: Parameters<typeof floors_>[2]) => { const g = GLASSES[(o.seed ?? 0) % GLASSES.length]; return wearing({ glass:g, window:g }, () => floors_(p, f, o)); };
+function floors_(p: Part, f: Section, o: { z:number, h:number, fl?:number, n?:number, seed?:number, lit?:number, edge?:number, slab?:string, deck?:string, crown?:(a: number) => number, cap?:string, mull?:number, from?:number, to?:number }) {
   const { z, h, fl = 4.2, n = 48, seed = 1, lit = 0.42, edge = 0.3, slab = 'snow', deck = 'deck', crown, cap = 'deck', mull = 2 } = o, F = Math.round(h / fl), H = h / F, r = lcg(seed), ring = (t: number) => Array.from({ length:n }, (_, i) => f(i / n * TAU, t));
   let cur = ring(0.5 / F); const j0 = Math.floor((o.from ?? 0) * F), j1 = Math.ceil((o.to ?? 1) * F); if (j0) cur = ring((j0 + 0.5) / F);
   for (let j = j0; j < j1; j++) { const z0 = z + j * H, zs = z0 + H * edge, z1 = z0 + H, next = j + 1 < F ? ring((j + 1.5) / F) : null; let on = false, left = 0;

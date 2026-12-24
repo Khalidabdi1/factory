@@ -4,6 +4,7 @@ import { pose } from '../kernel/part';
 import { rand, rng } from '../kernel/math';
 import { Path, withHeights } from '../kernel/path';
 import { RAB, WORLD } from '../layout';
+import { CAR_COATS, hash, repaint } from '../kernel/paint';
 import { coastZ } from '../land';
 import { PROTO, kmh, sim } from './core';
 import { bendLimit, clearAhead, compass, nextRoadSeq, roadBusy, streetAt } from './roads';
@@ -25,9 +26,9 @@ export class Car {
     this.van ??= rng() < 0.3; this.len ??= this.van ? 5.2 : 4.2; this.halfW = 1.05;
     this.tone ??= rng() < 0.4 ? 'k' : 'n'; this.id ??= plate();
     this.vmax ??= rand(10, 14); this.v ??= this.vmax * 0.8;
-    this.group = (this.proto ?? (this.van ? PROTO.carVan : PROTO.car)[this.tone]).clone(); this.group.userData.entity = this; this.groups = [this.group];
+    this.group = (this.proto ?? (this.van ? PROTO.carVan : PROTO.car)[this.tone]).clone(); if (!this.proto) repaint(this.group, { coat:CAR_COATS[hash(this.id) % CAR_COATS.length] }); this.group.userData.entity = this; this.groups = [this.group];
     // an ordinary car is drawn from far away as a one-fill block (two draw calls fewer, and there are dozens)
-    if (!this.proto) { this.lite = (this.van ? PROTO.carVanLite : PROTO.carLite)[this.tone].clone(); this.lite.userData.entity = this; this.groups.push(this.lite); scene.add(this.lite); }
+    if (!this.proto) { this.lite = (this.van ? PROTO.carVanLite : PROTO.carLite)[this.tone].clone(); repaint(this.lite, { coat:CAR_COATS[hash(this.id) % CAR_COATS.length] }); this.lite.userData.entity = this; this.groups.push(this.lite); scene.add(this.lite); }
     this.pick ??= [-this.len / 2, 0, this.van ? 1.6 : 1.2];
     scene.add(this.group); sim.cars.push(this); this.place();
   }

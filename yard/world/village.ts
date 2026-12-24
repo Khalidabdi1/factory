@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { FRONT, SIDE, TOP, W } from '../kernel/iso';
+import { ROOFS, WALLS, hash, wearing } from '../kernel/paint';
 import { Part, v3 } from '../kernel/part';
 import { rand } from '../kernel/math';
 import { crown, lampPost, tree, yaw } from './ground';
@@ -80,7 +81,8 @@ const G = TOP(0, 0, 0);
 // a cottage (or the inn, or the store): walls, a pitched roof with its tiles drawn in, a chimney, windows with white
 // frames and a cross of glazing bars (some lit at night), a door under a little canopy, a front garden behind a picket
 // fence; the inn has its sign on a post and benches outside, the store its shop window and a post box
-function cottage(p: Part, h: House) {
+const cottage = (p: Part, h: House) => { const q = JSON.stringify(h), i = hash(q); wearing({ body:WALLS[i % WALLS.length], deck:ROOFS[i % ROOFS.length] }, () => cottage_(p, h)); };
+function cottage_(p: Part, h: House) {
   const [x0, x1, y0, y1] = h.box, w = x1 - x0, d = y1 - y0, z = 0, ov = 0.5, rh = Math.min(3.4, Math.min(w, d) * 0.32);
   // the house stands to the back of its plot: a garden in front of the door
   const [bx0, bx1, by0, by1] = h.door === 's' ? [x0 + 1, x1 - 1, y0, y1 - 4] : [x0, x1 - 4, y0 + 1, y1 - 1], bw = bx1 - bx0, bd = by1 - by0, hh = h.h;
@@ -170,7 +172,8 @@ function green(p: Part) {
   p.box(1837.5, 156.5, 0, 1.0, 1.0, 2.5, 'k').box(1837.4, 156.4, 2.5, 1.2, 1.2, 0.2, 'k').fill2(SIDE(1838.5, 157.5, 2.3), 0.15, 0.2, 0.7, 1.4, 'window', 0.03);
   p.box(1797, 160.6, 0, 0.12, 0.12, 1.8).box(1799.4, 160.6, 0, 0.12, 0.12, 1.8).box(1796.8, 160.6, 1.0, 2.8, 0.12, 0.9, 'k');
 }
-function farmyard(p: Part) {
+const farmyard = (p: Part) => wearing({ kob:'red', kod:'red' }, () => farmyard_(p));
+function farmyard_(p: Part) {
   // the red barn: a gambrel roof, big doors on its south side, a hay loft door, bales stacked by it
   const [bx0, bx1, by0, by1] = VIL.barn, bh = 4.2, ym = (by0 + by1) / 2, dd = by1 - by0;
   p.box(bx0, by0, 0, bx1 - bx0, dd, bh, 'k');

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { FRONT, SIDE, TOP, W } from '../kernel/iso';
 import { Part, v3 } from '../kernel/part';
+import { painted, wearing } from '../kernel/paint';
 import { glint, lampLight } from '../kernel/light';
 import { SEA_Z } from '../layout';
 import { ROMA, ROME } from '../isles';
@@ -224,8 +225,8 @@ export function buildRomeGround() {
   { const x = 1140, y = 768; beam(p, [x - 2, y - 2, Z0], [x, y + 1, Z0 + 11], 0.35, 'n'); beam(p, [x + 2, y - 2, Z0], [x, y + 1, Z0 + 11], 0.35, 'n'); p.seg('line', W(x, y + 1, Z0 + 11), W(x, y - 7, Z0)).seg('line', W(x, y + 1, Z0 + 11), W(x, y + 4, Z0 + 3)).box(x - 0.6, y + 3.4, Z0 + 2, 1.2, 1.2, 1); p.cylY(x + 3, y - 3.4, Z0 + 2.4, 2.4, 1.4, 16, 'n'); for (let i = 0; i < 8; i++) { const t = i / 8 * TAU; p.draw(FRONT(x + 3, y - 1.98, Z0 + 2.4), [0, 0, 2.4 * Math.cos(t), 2.4 * Math.sin(t)], 'line', 0.02); } }
   // the moles, curving in toward each other, and the lighthouse
   for (const s of [-1, 1]) { const m = 1168, pts = [[m + s * 126, Q - 4], [m + s * 126, Q + 34], [m + s * 112, Q + 56], [m + s * 78, Q + 66]].map(q => q as number[]);
-    for (let i = 1; i < pts.length; i++) { const [ax, ay] = pts[i - 1], [bx, by] = pts[i], L = Math.hypot(bx - ax, by - ay), nx = -(by - ay) / L * 4, ny = (bx - ax) / L * 4, poly = [[ax + nx, ay + ny], [bx + nx, by + ny], [bx - nx, by - ny], [ax - nx, ay - ny]]; p.extrude(poly.map(([x, y]) => [x, y, SEA_Z - 0.4]), [0, 0, Z0 - SEA_Z + 0.4], 'n'); landfall(poly); }
-    for (const [x, y] of pts.slice(1, 3)) p.cylZ(x, y, SEA_Z - 0.4, 4.4, Z0 - SEA_Z + 0.42, 14); const [ex, ey] = pts[3]; p.cylZ(ex, ey, SEA_Z - 0.4, 7, Z0 - SEA_Z + 0.5, 20); landfall(oval(ex, ey, 7, 7, 20));
+    for (let i = 1; i < pts.length; i++) { const [ax, ay] = pts[i - 1], [bx, by] = pts[i], L = Math.hypot(bx - ax, by - ay), nx = -(by - ay) / L * 4, ny = (bx - ax) / L * 4, poly = [[ax + nx, ay + ny], [bx + nx, by + ny], [bx - nx, by - ny], [ax - nx, ay - ny]]; wearing({ body:'stone', deck:'stone' }, () => p.extrude(poly.map(([x, y]) => [x, y, SEA_Z - 0.4]), [0, 0, Z0 - SEA_Z + 0.4], 'n')); landfall(poly); }
+    for (const [x, y] of pts.slice(1, 3)) wearing({ body:'stone', deck:'stone' }, () => p.cylZ(x, y, SEA_Z - 0.4, 4.4, Z0 - SEA_Z + 0.42, 14)); const [ex, ey] = pts[3]; wearing({ body:'stone', deck:'stone' }, () => p.cylZ(ex, ey, SEA_Z - 0.4, 7, Z0 - SEA_Z + 0.5, 20)); landfall(oval(ex, ey, 7, 7, 20));
     if (s > 0) { p.box(ex - 4.4, ey - 4.4, Z0, 8.8, 8.8, 12).box(ex - 5, ey - 5, Z0 + 12, 10, 10, 0.6).cylZ(ex, ey, Z0 + 12.6, 3, 8, 8).cylZ(ex, ey, Z0 + 20.6, 3.4, 0.4, 12).cylZ(ex, ey, Z0 + 21, 1.5, 3.6, 10, 'l').geo(new THREE.ConeGeometry(2.2, 1.8, 10), new THREE.Matrix4().makeTranslation(...W(ex, ey, Z0 + 25.5).toArray()), 'n'); for (const z of [3.5, 7.5]) p.fill2(FRONT(ex - 0.6, ey + 4.42, Z0 + z + 1.6), 0, 0, 1.2, 1.6, 'window', 0.01).fill2(SIDE(ex + 4.42, ey + 0.6, Z0 + z + 1.6), 0, 0, 1.2, 1.6, 'window', 0.01); glint(ex, ey, Z0 + 22, 2.6, 1); lampLight(ex, ey, Z0 + 1, 13); }
     else p.box(ex - 1, ey - 1, Z0, 2, 2, 3).box(ex - 0.5, ey - 0.5, Z0 + 3, 1, 1, 0.8, 'l'); }
   // torches: on the steps, along the quay, round the Colosseum
@@ -234,7 +235,7 @@ export function buildRomeGround() {
   return p.build('isolaRomana');
 }
 const pineCap = new THREE.SphereGeometry(1, 8, 5);
-export function stonePine(p: Part, x: number, y: number, z: number, s = 1) { p.box(x - 0.2 * s, y - 0.2 * s, z, 0.4 * s, 0.4 * s, 7 * s); p.geo(pineCap, new THREE.Matrix4().compose(W(x, y, z + 8 * s), new THREE.Quaternion(), v3(4 * s, 1.5 * s, 4 * s)), 'n'); }
+export function stonePine(p: Part, x: number, y: number, z: number, s = 1) { painted('trunk', () => p.box(x - 0.2 * s, y - 0.2 * s, z, 0.4 * s, 0.4 * s, 7 * s)); painted('leaf2', () => p.geo(pineCap, new THREE.Matrix4().compose(W(x, y, z + 8 * s), new THREE.Quaternion(), v3(4 * s, 1.5 * s, 4 * s)), 'n')); }
 export function cypress(p: Part, x: number, y: number, z: number, s = 1) { p.geo(new THREE.ConeGeometry(0.95, 8, 7), new THREE.Matrix4().compose(W(x, y, z + 4.6 * s), new THREE.Quaternion(), v3(s, s, s)), 'n'); }
 function amphorae(p: Part, x: number, y: number, nx: number, ny: number) { p.box(x - 0.5, y - 0.5, ROME.z0, nx * 0.9 + 0.4, ny * 0.9 + 0.4, 0.14); for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) p.cylZ(x + i * 0.9, y + j * 0.9, ROME.z0 + 0.14, 0.32, 0.9, 7, (i * 3 + j) % 4 ? 'nb' : 'kb').cylZ(x + i * 0.9, y + j * 0.9, ROME.z0 + 1.04, 0.12, 0.4, 6, 'nb'); }
 

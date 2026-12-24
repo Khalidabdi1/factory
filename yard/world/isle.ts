@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { W } from '../kernel/iso';
 import { Part } from '../kernel/part';
+import { CLOTHS, SKINS, deal, painted } from '../kernel/paint';
 import { SEA_Z } from '../layout';
 import { landfall, type Pt } from '../shore';
 
@@ -42,7 +43,7 @@ export function column(p: Part, x: number, y: number, z: number, r: number, h: n
 // the longer side; open gables face the shorter ends
 export function temple(p: Part, x: number, y: number, z: number, w: number, d: number, h: number, nx: number, ny: number, { steps = 3, r = 0.02, roof = true, cella = true, broken = null as null | ((i: number, j: number) => number) } = {}) {
   const st = h * 0.05, R = Math.max(w, d) * r / 2 + h * 0.035;
-  for (let i = 0; i < steps; i++) { const o = (steps - 1 - i) * st * 1.3; p.box(x - o, y - o, z + i * st, w + 2 * o, d + 2 * o, st); }
+  for (let i = 0; i < steps; i++) { const o = (steps - 1 - i) * st * 1.3; painted('marble', () => p.box(x - o, y - o, z + i * st, w + 2 * o, d + 2 * o, st)); }
   const z0 = z + steps * st, H = h * 0.62, zc = z0 + H, m = R * 1.6;
   for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { if (i && j && i < nx - 1 && j < ny - 1) continue;
     const k = broken ? broken(i, j) : 1; if (k > 0) { const cx = x + m + (w - 2 * m) * i / (nx - 1), cy = y + m + (d - 2 * m) * j / (ny - 1); if (k >= 1) column(p, cx, cy, z0, R, H); else p.cylZ(cx, cy, z0, R, H * k, 8); } }
@@ -54,4 +55,4 @@ export function temple(p: Part, x: number, y: number, z: number, w: number, d: n
 }
 // the crowd in a stand: a body and a head each, without outlines, so a few thousand of them are a texture and not a tangle
 export function spectator(p: Part, x: number, y: number, z: number, dark: boolean, s = 1) { const o = { lines:false }, a = dark ? 'kb' : 'nb', b = dark ? 'nb' : 'kb';
-  p.box(x - 0.24 * s, y - 0.2 * s, z, 0.48 * s, 0.4 * s, 0.72 * s, a, o).box(x - 0.13 * s, y - 0.13 * s, z + 0.72 * s, 0.26 * s, 0.26 * s, 0.26 * s, b, o); }
+  painted(deal(CLOTHS, x * 3, y * 5), () => p.box(x - 0.24 * s, y - 0.2 * s, z, 0.48 * s, 0.4 * s, 0.72 * s, a, o)); painted(deal(SKINS, x, y), () => p.box(x - 0.13 * s, y - 0.13 * s, z + 0.72 * s, 0.26 * s, 0.26 * s, 0.26 * s, b, o)); }

@@ -50,6 +50,7 @@ export default function YardFigure() {
           <span className="gap" />
           <button id="pause" title="Pause (Space)" aria-label="Pause" aria-pressed="false"><svg viewBox="0 0 16 16"><path d="M5.5 3.5v9M10.5 3.5v9" /></svg></button>
           <button id="theme" title="Light or dark (T)" aria-label="Switch light or dark theme"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5" /><path d="M8 3a5 5 0 0 0 0 10z" fill="currentColor" /></svg></button>
+          <button id="colour" title="Colour (U)" aria-label="Show in colour" aria-pressed="false"><svg viewBox="0 0 16 16"><circle cx="8" cy="5.8" r="3.3" /><circle cx="5.6" cy="9.9" r="3.3" /><circle cx="10.4" cy="9.9" r="3.3" /></svg></button>
           <button id="time" title="Skip ahead 6 hours (N)" aria-label="Skip ahead six hours"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5" /><path d="M8 4.8V8l2.2 1.6" /></svg></button>
         </div>
         <div className="tag hover" id="tagHover" hidden />

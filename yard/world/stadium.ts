@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { FRONT, SIDE, TOP, W } from '../kernel/iso';
 import { Part } from '../kernel/part';
+import { painted, wearing } from '../kernel/paint';
 import { glint, lampLight } from '../kernel/light';
 import { PITCH, POINT } from '../isles';
 import { SEA_Z } from '../layout';
@@ -122,8 +123,9 @@ export function buildStadium() {
   return p.build('stadium');
 }
 // a footballer (local: +x forward), its body and its legs, and a lite one; the ball
-export function buildFooter(tone: 'n' | 'k', keeper = false) {
-  const g = new THREE.Group(), a = tone === 'k' ? 'kb' : 'nb', b = keeper ? a : tone === 'k' ? 'nb' : 'kb', p = new Part(); p.box(-0.13, -0.24, 0.92, 0.26, 0.48, 0.56, a).box(-0.13, -0.2, 0.74, 0.26, 0.4, 0.2, b).cylZ(0, 0, 1.5, 0.12, 0.25, 7, 'nb').box(-0.09, -0.36, 0.92, 0.16, 0.12, 0.5, a).box(-0.09, 0.24, 0.92, 0.16, 0.12, 0.5, a); const body = p.build('body'); g.add(body);
+export const buildFooter = (tone: 'n' | 'k', keeper = false) => { const s = keeper ? 'yellow' : tone === 'k' ? 'red' : 'sky', q = tone === 'k' ? 'white' : 'navy'; return wearing(tone === 'k' ? { kob:s, body:keeper ? s : q } : { body:s, kob:keeper ? s : q }, () => buildFooter_(tone, keeper)); };
+function buildFooter_(tone: 'n' | 'k', keeper = false) {
+  const g = new THREE.Group(), a = tone === 'k' ? 'kb' : 'nb', b = keeper ? a : tone === 'k' ? 'nb' : 'kb', p = new Part(); p.box(-0.13, -0.24, 0.92, 0.26, 0.48, 0.56, a).box(-0.13, -0.2, 0.74, 0.26, 0.4, 0.2, b); painted('skin', () => p.cylZ(0, 0, 1.5, 0.12, 0.25, 7, 'nb')); p.box(-0.09, -0.36, 0.92, 0.16, 0.12, 0.5, a).box(-0.09, 0.24, 0.92, 0.16, 0.12, 0.5, a); const body = p.build('body'); g.add(body);
   const legs = [-1, 1].map(s => { const l = new Part(); l.box(-0.08, s * 0.11 - 0.08, -0.78, 0.17, 0.16, 0.78, 'nb').box(-0.09, s * 0.11 - 0.09, -0.78, 0.28, 0.18, 0.1, 'kb'); const o = l.build('leg'); o.position.y = 0.78; g.add(o); return o; }); return { g, legs };
 }
 export function buildBall() { const p = new Part(); p.geo(new THREE.IcosahedronGeometry(0.2, 1), new THREE.Matrix4(), 'n'); p.geo(new THREE.IcosahedronGeometry(0.11, 0), new THREE.Matrix4().makeTranslation(0.08, 0.1, 0.08), 'k'); return p.build('ball'); }

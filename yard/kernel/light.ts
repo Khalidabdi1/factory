@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { shoreMap } from '../shore';
+import { PAINTS, WASH, WASH_GLSL } from './paint';
 
 // ---- light on flat fills ----
 // The faces are still flat and unlit in three.js's terms: a material a token. What is added to each, in its own shader,
@@ -16,7 +17,7 @@ export const U: Record<string, { value: any }> = {
   uO:{ value:new V3() }, uSun:{ value:new V3(0.4, 0.8, 0.4) }, uK:{ value:0 }, uLitK:{ value:1 }, uTx:{ value:0.1 },
   uShadow:{ value:null }, uShadowM:{ value:new THREE.Matrix4() },
   uMap:{ value:null }, uRect:{ value:new THREE.Vector4(0, 0, 1, 1) }, uPool:{ value:0 },
-  uT:{ value:0 }, uSwell:{ value:new THREE.Color() }, uFoam:{ value:new THREE.Color() } };
+  uT:{ value:0 }, uSwell:{ value:new THREE.Color() }, uFoam:{ value:new THREE.Color() }, uSwellC:{ value:new THREE.Color() }, uFoamC:{ value:new THREE.Color() }, uShoal:{ value:new THREE.Color() }, uPaints:PAINTS, ...WASH };
 
 // ---- lamplight ----
 // What a lamp lights after dark: a pool on whatever lies under it, two flat steps, the inner brighter. The builders say
@@ -77,45 +78,71 @@ float pool(vec3 p) {
   return uPool * (0.4 * smoothstep(0.25 - w, 0.25 + w, m.r) + 0.6 * smoothstep(0.62 - w, 0.62 + w, m.r));
 }
 `;
+// ---- the colour map's brush ----
+// What colour adds to flat fills, all worked out from where a point is: each way a face can look has its own tone; ground
+// is mottled, and turns from green to ochre as it climbs; glass carries pale streaks of sky; clouds nobody sees drift
+// their shadows over everything by day; and after dark no two windows are lit quite alike.
+const RICH = `uniform float uT;
+float h21(vec2 p) { p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
+float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
+float clouds(vec2 p) { return smoothstep(0.5, 0.74, vn(p * 0.0042 + uT * vec2(0.0075, 0.0032)) * 0.66 + vn(p * 0.0115 + uT * vec2(0.011, -0.004)) * 0.34); }
+vec3 rich(vec3 c, vec3 p, float day, float grain, float glass) {
+  vec3 n = normalize(cross(dFdx(p), dFdy(p))); if (dot(n, VIEW) < 0.0) n = -n;
+  c *= 1.0 + 0.045 * n.y - 0.15 * max(n.x, 0.0) - 0.035 * max(n.z, 0.0);
+  float up = smoothstep(0.35, 0.8, n.y); c *= 1.0 - (1.0 - up) * 0.15 * exp(-max(p.y, 0.0) / 5.5);   // walls darken toward their feet
+  if (grain > 0.5) { float fine = vn(p.xz * 0.36) * 0.55 + vn(p.xz * 0.11) * 0.45 - 0.5, big = vn(p.xz * 0.019 + 3.1) - 0.5; c *= 1.0 + up * (0.13 * fine + 0.10 * big); c = mix(c, c * vec3(1.06, 1.0, 0.86), up * clamp(big * 1.6, 0.0, 0.7)); c = mix(c, c * vec3(1.10, 0.90, 0.72), smoothstep(16.0, 78.0, p.y) * 0.75); }
+  if (glass > 0.5) { float side = 1.0 - up, s = smoothstep(0.52, 0.66, vn(vec2((p.x - p.z) * 0.05 + p.y * 0.055, (p.x - p.z) * 0.012 - p.y * 0.02))); c = mix(c, vec3(0.86, 0.95, 1.0), side * day * 0.42 * s); c *= mix(1.0, 0.84 + 0.26 * smoothstep(0.0, 110.0, p.y), side); }
+  return c * mix(vec3(1.0), vec3(0.80, 0.84, 0.92), day * clouds(p.xz));
+}
+`;
 // ---- the sea ----
 // Drawn in the same hairlines as everything else, but by the water's own shader, since it never holds still: the surf,
 // lines of foam that form some way out and roll in along every shore, breaking into lengths as they come; the swell, short
 // dashes that swim and fade, their size stepping up as the view draws back so there are always about as many of them on
 // screen; and after dark the lights along the water, broken into bars by it.
-const SEA = `uniform float uT; uniform vec3 uSwell, uFoam;
-float h21(vec2 p) { p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
-float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
+const SEA = `uniform vec3 uSwell, uFoam, uSwellC, uFoamC, uShoal;
 float dashes(vec2 p, float s, float px) {
   p /= s; px /= s; vec2 q = p / vec2(9.0, 4.2), id = floor(q); float a = h21(id + 3.7), b = h21(id + 19.1), c = h21(id + 41.3);
   vec2 o = (id + vec2(0.3 + 0.4 * a, 0.2 + 0.6 * b)) * vec2(9.0, 4.2); o.x += sin(uT * 0.33 + b * 6.28) * 1.6;
   float len = 0.4 + 1.1 * c, on = smoothstep(0.1, 0.5, sin(uT * 0.55 + a * 40.0)) * step(0.32, c);
   return on * (1.0 - smoothstep(len - px, len + px, abs(p.x - o.x))) * (1.0 - smoothstep(px * 0.5, px * 1.1, abs(p.y - o.y)));
 }
-vec3 sea(vec3 col, vec3 p) {
+vec3 sea(vec3 col, vec3 p, float wc) {
+  vec3 swell = mix(uSwell, uSwellC, wc), white = mix(uFoam, uFoamC, wc);
   vec4 m = texture2D(uMap, (p.xz - uRect.xy) / uRect.zw); float d = m.b * 63.75, px = max(length(vec2(dFdx(p.x), dFdy(p.x))), 1e-4) * 1.2;
+  if (wc > 0.0) {   // turquoise over the sand, blue where it is deep, the light moving on the bottom in the shallows, the sun on the top
+    float lit = clamp(1.0 - uPool * 26.0, 0.0, 1.0), sh = exp(-max(d, 0.0) / 11.0), far = smoothstep(10.0, 62.0, d), w1 = vn(p.xz * 0.013 + uT * 0.01);
+    vec3 c = col * mix(vec3(1.0), vec3(0.42, 0.74, 0.98), far * (0.65 + 0.35 * w1)); c = mix(c, uShoal, sh * 0.72);
+    float net = 1.0 - abs(vn(p.xz * 0.42 + uT * 0.35) + vn(p.xz * 0.47 - uT * 0.28) - 1.0) * 4.0; c += uShoal * 0.20 * clamp(net, 0.0, 1.0) * sh * lit * smoothstep(1.1, 0.35, px);
+    float gl = smoothstep(0.96, 1.06, vn(p.xz * vec2(0.9, 1.6) + uT * vec2(0.7, 0.4)) * vn(p.xz * vec2(1.3, 0.8) - uT * vec2(0.5, 0.3)) * 1.35) * smoothstep(0.9, 0.3, px) * lit; c += gl * 0.42;
+    col = mix(col, c * mix(vec3(1.0), vec3(0.84, 0.88, 0.95), lit * clouds(p.xz)), wc); }
   float l = max(0.0, log2(px * 7.0)), s = exp2(floor(l)), f = fract(l);
   float sw = mix(dashes(p.xz, s, px), dashes(p.xz + 7.7, s * 2.0, px), smoothstep(0.25, 0.75, f)) * smoothstep(8.0, 20.0, d + s * 4.0);
-  col = mix(col, uSwell, sw);
+  col = mix(col, swell, sw);
   float w = fwidth(d), ph = d / 6.0 + uT * 0.13 + 0.35 * vn(p.xz * 0.05), id = floor(ph), y = abs(fract(ph) - 0.5) * 6.0;
   float gone = smoothstep(26.0, 6.0, d) * smoothstep(1.6, 0.7, w), len = smoothstep(0.0, 0.06, vn(p.xz * 0.11 + id * 17.3) - 0.36 - d * 0.013);
   float foam = (1.0 - smoothstep(w * 0.6, w * 1.3, y)) * gone * len * step(0.4, d);
   float edge = 0.9 + 0.7 * sin(uT * 0.6 + vn(p.xz * 0.07) * 9.0); foam = max(foam, (1.0 - smoothstep(w * 0.6, w * 1.3, abs(d - edge))) * smoothstep(1.8, 0.8, w) * step(0.05, d));
-  col = mix(col, uFoam, foam);
-  if (uPool > 0.0 && m.a > 0.0) { float u = (p.x - p.z) * 0.7071, v = (p.x + p.z) * 0.7071, n = vn(vec2(u * 0.3 + uT * 0.2, v * 1.15 - uT * 0.55)); col += uPool * 11.0 * m.a * smoothstep(0.42, 0.5, n * (0.5 + 0.8 * m.a)); }
+  col = mix(col, white, foam);
+  if (uPool > 0.0 && m.a > 0.0) { float u = (p.x - p.z) * 0.7071, v = (p.x + p.z) * 0.7071, n = vn(vec2(u * 0.3 + uT * 0.2, v * 1.15 - uT * 0.55)); col += mix(vec3(1.0), vec3(1.5, 1.1, 0.55), wc) * uPool * 11.0 * m.a * smoothstep(0.42, 0.5, n * (0.5 + 0.8 * m.a)); }
   return col;
 }
 `;
-type Kind = 'face' | 'lit' | 'line' | 'sea';
+type Kind = 'face' | 'lit' | 'line' | 'sea' | 'grain' | 'glass';   // grain: what lies on the ground; glass: panes
 export function patch(m: any, kind: Kind) {
+  m.userData.alt = new THREE.Color();   // its colour in the colour map (theme.ts keeps it)
   m.onBeforeCompile = (s: any) => {
-    Object.assign(s.uniforms, U);
+    Object.assign(s.uniforms, U, { uAlt:{ value:m.userData.alt } });
     if (kind === 'line') {
       s.vertexShader = VERT + s.vertexShader.replace('#include <logdepthbuf_vertex>', '#include <logdepthbuf_vertex>\n vWp = (modelMatrix * vec4(position.y < 0.5 ? instanceStart : instanceEnd, 1.0)).xyz - uO;');
-      s.fragmentShader = FRAG + POOL + s.fragmentShader.replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb *= 1.0 - uK * 0.8 * (1.0 - sunlit(vWp + uO + VIEW * (0.08 + uTx)));\n gl_FragColor.rgb += 1.7 * pool(vWp + uO);\n#include <tonemapping_fragment>');
+      s.fragmentShader = FRAG + WASH_GLSL + POOL + s.fragmentShader.replace('#include <tonemapping_fragment>', 'float wc = wash(vWp + uO); gl_FragColor.rgb = mix(gl_FragColor.rgb, uAlt * uSky, wc);\n gl_FragColor.rgb *= 1.0 - uK * 0.8 * (1.0 - sunlit(vWp + uO + VIEW * (0.08 + uTx)));\n gl_FragColor.rgb += mix(vec3(1.0), vec3(1.4, 1.05, 0.6), wc) * 1.7 * pool(vWp + uO);\n#include <tonemapping_fragment>');
     } else {
-      s.vertexShader = VERT + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vWp = (modelMatrix * vec4(transformed, 1.0)).xyz - uO;');
+      s.vertexShader = VERT + 'attribute float aPaint; uniform vec3 uPaints[72]; varying vec4 vPaint;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vWp = (modelMatrix * vec4(transformed, 1.0)).xyz - uO; int pi = int(aPaint + 0.5); vPaint = pi > 0 ? vec4(uPaints[pi], 1.0) : vec4(0.0);');
       // (a window or a lamp shades like any face by day, and not at all once it is lit)
-      s.fragmentShader = FRAG + POOL + (kind === 'sea' ? SEA : '') + s.fragmentShader.replace('#include <opaque_fragment>', `${kind === 'sea' ? 'if (vWp.y + uO.y > -0.62 && vWp.y + uO.y < -0.5) outgoingLight = sea(outgoingLight, vWp + uO);\n' : ''}outgoingLight *= 1.0 - uK ${kind === 'lit' ? '* uLitK' : ''} * (1.0 - sunOn(vWp));\n${kind === 'lit' ? '' : 'outgoingLight += pool(vWp + uO);\n'}#include <opaque_fragment>`);
+      s.fragmentShader = FRAG + WASH_GLSL + 'varying vec4 vPaint;\n' + POOL + RICH + (kind === 'sea' ? SEA : '') + s.fragmentShader.replace('#include <opaque_fragment>', `float wc = wash(vWp + uO); if (wc > 0.0) { vec3 wp = vWp + uO, tone = mix(uAlt, vPaint.rgb, step(0.5, vPaint.a) ${kind === 'lit' ? '* uLitK' : ''}); float day = clamp(1.0 - uPool * 26.0, 0.0, 1.0);
+${kind === 'lit' ? 'float cell = h21(floor(vec2((wp.x - wp.z) * 0.16, wp.y * 0.24)) + 7.0), dark = 1.0 - uLitK; tone = mix(tone, mix(tone * (0.62 + 0.5 * h21(vec2(cell, 3.0))), vec3(0.80, 0.90, 1.0), step(0.86, cell)), dark);\n' : ''}${kind === 'sea' ? '' : `tone = rich(tone, wp, day, ${kind === 'grain' ? '1.0' : '0.0'}, ${kind === 'glass' || kind === 'lit' ? '1.0' : '0.0'});`} outgoingLight = mix(outgoingLight, tone, wc); }
+${kind === 'sea' ? 'if (vWp.y + uO.y > -0.62 && vWp.y + uO.y < -0.5) outgoingLight = sea(outgoingLight, vWp + uO, wc);\n' : ''}outgoingLight *= 1.0 - uK ${kind === 'lit' ? '* uLitK' : ''} * (1.0 - sunOn(vWp)) * mix(vec3(1.0), vec3(1.25, 1.08, 0.72), wc); outgoingLight *= mix(vec3(1.0), uSky, wc);   // (shade in colour is cool)
+${kind === 'lit' ? '' : 'outgoingLight += mix(vec3(1.0), vec3(1.45, 1.05, 0.55), wc) * pool(vWp + uO);\n'}#include <opaque_fragment>`);
     }
   };
   m.customProgramCacheKey = () => `yard-${kind}`;

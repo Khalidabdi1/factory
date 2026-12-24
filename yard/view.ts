@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { COLOUR, runWash, setColour, skyAt, skyOf } from './kernel/paint';
 import { $, DEBUG, REDUCED, canvas, hooks, noop, scene, sky, stage } from './shared';
 import { W } from './kernel/iso';
 import { LINE, SHADE, applyTheme, shade } from './theme';
@@ -231,6 +232,11 @@ function cycle(d) { const v = vehicles(), i = v.indexOf(selected); if (v.length)
 let paused = false;
 function togglePause() { paused = !paused; $('pause').setAttribute('aria-pressed', paused); $('pause').setAttribute('aria-label', paused ? 'Resume' : 'Pause');
   $('pause').innerHTML = paused ? '<svg viewBox="0 0 16 16"><path d="M5 3.5v9l7-4.5z"/></svg>' : '<svg viewBox="0 0 16 16"><path d="M5.5 3.5v9M10.5 3.5v9"/></svg>'; refresh(); }
+const skyNow = { s:0, t:0 };
+// colour spreads over the map from the middle of the view, or drains out of it the same way
+function toggleColour(on = !COLOUR.on, now = REDUCED) { setColour(on, controls.target, now); $('colour').setAttribute('aria-pressed', on); $('colour').setAttribute('aria-label', on ? 'Back to black and white' : 'Show in colour'); if (now) shade(night(), true); try { localStorage.setItem('factory-yard-colour', on ? '1' : ''); } catch { /* private window */ } }
+$('colour').onclick = () => toggleColour(); try { if (localStorage.getItem('factory-yard-colour')) toggleColour(true, true); } catch { /* private window */ }
+const toggleColour_ = () => toggleColour();
 function toggleTheme() {
   const cur = document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
   const next = cur === 'light' ? 'dark' : 'light';
@@ -266,7 +272,7 @@ window.addEventListener('keydown', e => {
   if (e.key.startsWith('Arrow')) { goal = null; setFollow(false); return; }
   const act = { Escape:() => select(null), f:() => setFollow(!follow), F:() => setFollow(!follow), ']':() => cycle(1), '[':() => cycle(-1), ' ':togglePause,
     '+':() => zoomBy(1.4), '=':() => zoomBy(1.4), '-':() => zoomBy(1 / 1.4), '_':() => zoomBy(1 / 1.4), '0':resetView, Home:resetView, t:toggleTheme, T:toggleTheme,
-    n:skipTime, N:skipTime, 1:() => goView(0), 2:() => goView(1), 3:() => goView(2), 4:() => goView(3), 5:() => goView(4), 6:() => goView(5), 7:() => goView(6), 8:() => goView(7), 9:() => goView(8), p:() => goView(9), P:() => goView(9), e:() => goView(10), E:() => goView(10), v:() => goView(11), V:() => goView(11), o:() => goView(12), O:() => goView(12), s:() => goView(13), S:() => goView(13), r:() => goView(14), R:() => goView(14), c:() => goView(15), C:() => goView(15), y:() => goView(16), Y:() => goView(16), k:() => goView(17), K:() => goView(17), a:() => goView(18), A:() => goView(18), g:() => goView(19), G:() => goView(19), m:() => goView(20), M:() => goView(20), b:() => goView(21), B:() => goView(21), h:() => goView(22), H:() => goView(22), l:() => goView(23), L:() => goView(23) }[e.key];
+    n:skipTime, N:skipTime, 1:() => goView(0), 2:() => goView(1), 3:() => goView(2), 4:() => goView(3), 5:() => goView(4), 6:() => goView(5), 7:() => goView(6), 8:() => goView(7), 9:() => goView(8), p:() => goView(9), P:() => goView(9), e:() => goView(10), E:() => goView(10), v:() => goView(11), V:() => goView(11), o:() => goView(12), O:() => goView(12), s:() => goView(13), S:() => goView(13), r:() => goView(14), R:() => goView(14), c:() => goView(15), C:() => goView(15), y:() => goView(16), Y:() => goView(16), k:() => goView(17), K:() => goView(17), a:() => goView(18), A:() => goView(18), g:() => goView(19), G:() => goView(19), m:() => goView(20), M:() => goView(20), b:() => goView(21), B:() => goView(21), h:() => goView(22), H:() => goView(22), l:() => goView(23), L:() => goView(23), u:toggleColour_, U:toggleColour_ }[e.key];
   if (act) { act(); e.preventDefault(); }
 });
 
@@ -285,7 +291,7 @@ function tick(now) {
   if (!paused) { acc += dt; while (acc >= STEP) { sim.step(STEP); acc -= STEP; } }
   if (shift.h < shift.goal) shift.h = Math.min(shift.goal, shift.h + dt * (REDUCED ? 60 : 5));
   // rain and fog dim the town a little (windows half-light), and are drawn round the view
-  shade(Math.max(night(), 0.32 * weather.rain() + 0.15 * weather.fog())); markNight(night());
+  const washing = runWash(dt, Math.hypot(camera.right, camera.top) / camera.zoom); shade(Math.max(night(), 0.32 * weather.rain() + 0.15 * weather.fog()), washing); markNight(night());
   rain.update(dt, controls.target, stage.clientWidth / camera.zoom, weather.rain()); fog.update(dt, sim.t, weather.fog()); phaseText();
   const k = REDUCED ? 1 : 1 - Math.exp(-dt * 6);
   // (followed where it is seen: its middle, slid down the view ray to the ground, so a rocket high up stays in view)
@@ -327,7 +333,11 @@ function tick(now) {
   if (!lost) { renderer.info.autoReset = false; renderer.info.reset();
     // the sun (or the moon) and the shadows it throws; under cloud the shade softens to nothing
     const sun = sunAt(hourAt(sim.t), U.uSun.value); U.uK.value = SHADE.now * sun * (1 - 0.85 * Math.max(weather.rain(), weather.fog())); U.uO.value.copy(controls.target);
-    U.uT.value = sim.t % 7200;
+    U.uT.value = sim.t % 7200; skyAt(hourAt(sim.t));
+    // in colour the hairlines give way as the view draws back, or a wood seen from far off is all outline
+    const thin = COLOUR.share * clamp((3.2 - camera.zoom) / 2.4, 0, 1); for (const k in LINE) if (k !== 'live') { LINE[k].transparent = COLOUR.share > 0.02; LINE[k].opacity = 1 - COLOUR.share * (k === 'detail' || k === 'hair' ? 0.66 : 0.34) - 0.34 * thin; }
+    // and there is a sky behind it
+    if (COLOUR.share !== skyNow.s || Math.abs(sim.t - skyNow.t) > 0.5) { skyNow.s = COLOUR.share; skyNow.t = sim.t; const [a, b] = skyOf(hourAt(sim.t)), m = c => `color-mix(in srgb, ${c} ${Math.round(COLOUR.share * 100)}%, transparent)`; stage.style.backgroundImage = COLOUR.share ? `linear-gradient(${m(a)}, ${m(b)})` : ''; }
     // and the lamps' pools and the headlights, as bright as the lamps themselves are by now
     const lit = 1 - U.uLitK.value; U.uPool.value = 0.038 * lit; headlights.update(dt, roadVehicles(), lit, tiny);
     shadows.update(dt, renderer, scene, camera, far ? 0.5 : tiny ? 0.12 : 0);
@@ -348,6 +358,8 @@ if (DEBUG) {
     sim, zAt, conveyor, shop, whGate, incident, bank, RACK, SHELF, SPOTS, BUS_STOPS, camera, controls, renderer, scene, hourAt, night, PROTO, pose, hooks, PORTALS, nextPortal,
     all:() => all().map(e => ({ id:e.id, kind:e.kind, status:e.info().status })),
     step:s => { for (let t = 0; t < s; t += STEP) sim.step(STEP); },
+    skyOf:() => skyOf(hourAt(sim.t)), share:() => COLOUR.share,
+    colour:(on, now = true) => toggleColour(on, now),
     skip:hours => { shift.goal += hours; shift.h = shift.goal; },
     look:(x, y, k) => { goal = null; setFollow(false); moveTarget(W(x, y, 0)); camera.zoom = baseZoom * k; camera.updateProjectionMatrix(); },
     view:i => { const v = frame(stage.clientWidth, stage.clientHeight, VIEWS[i]); goal = null; moveTarget(v.target); camera.zoom = v.zoom; camera.updateProjectionMatrix(); },

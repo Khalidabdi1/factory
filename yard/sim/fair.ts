@@ -5,7 +5,7 @@ import { pose } from '../kernel/part';
 import { rand, rng } from '../kernel/math';
 import { PIER } from '../layout';
 import { COASTER, GONDOLAS, HORSES, buildCarousel, buildCoasterCar, buildPier, buildWheel, coasterZ } from '../world/pier';
-import { lookOf } from '../models/people';
+import { dress, lookOf } from '../models/people';
 import { PROTO, hourAt, kmh, sim } from './core';
 import { PORTALS, Walker, nextPortal, portal } from './people';
 
@@ -15,7 +15,7 @@ import { PORTALS, Walker, nextPortal, portal } from './people';
 const D = PIER.deck, NECK_END = [330, 297.6], tmp = new THREE.Vector3();
 export const fair = { tickets:0, open:() => { const h = hourAt(sim.t); return h >= 10 && h < 23 && !hooks.raining(); } };
 hooks.fairOpen = fair.open;
-const figure = id => { const { variant, scale } = lookOf('walker', id), f = PROTO.personLite.walker[variant].clone(); f.scale.setScalar(scale); f.raycast = () => {}; f.traverse(o => { o.raycast = () => {}; }); return f; };
+const figure = id => { const { variant, scale } = lookOf('walker', id), f = dress(PROTO.personLite.walker[variant].clone(), id); f.scale.setScalar(scale); f.raycast = () => {}; f.traverse(o => { o.raycast = () => {}; }); return f; };
 const visitors = () => sim.people.filter(p => p.fair);
 
 class Ride {

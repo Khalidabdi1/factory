@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
 import { FRONT, SIDE, TOP, W, plane } from '../kernel/iso';
+import { BLOCKS_, FLATS, GLASSES, deal, wearing } from '../kernel/paint';
 import { Part, v3 } from '../kernel/part';
 import { rand } from '../kernel/math';
 import { CURB } from '../layout';
@@ -49,7 +50,8 @@ function add(id: string, kind: string, box: Building['box'], rows: [string, stri
 
 // ---- the tower kinds ----
 // a glass office tower: body, curtain walls, a crown, roof works
-function glassTower(p: Part, x: number, y: number, w: number, d: number, h: number, o: { crown?: string, lit?: number, base?: number, heli?: boolean, bay?: number } = {}) {
+const glassTower = (p: Part, x: number, y: number, ...a: any[]) => wearing({ glass:deal(GLASSES, x, y), window:deal(GLASSES, x, y) }, () => (glassTower_ as any)(p, x, y, ...a));
+function glassTower_(p: Part, x: number, y: number, w: number, d: number, h: number, o: { crown?: string, lit?: number, base?: number, heli?: boolean, bay?: number } = {}) {
   p.box(x, y, Z, w, d, h);
   for (const [M, fw] of faces(x, y, w, d, Z, h)) curtain(p, M, fw, h, { lit:o.lit ?? 0.3, bay:o.bay ?? 1.8, skip:0 });
   if (o.base) { p.box(x - 2, y - 2, Z, w + 4, d + 4, o.base, 'n'); for (const [M, fw] of faces(x - 2, y - 2, w + 4, d + 4, Z, o.base)) p.fill2(M, 0.4, 1.0, fw - 0.8, o.base - 1.3, 'window', 0.03).draw(M, [0, 0.6, fw, 0.6], 'line', 0.04); }
@@ -63,7 +65,8 @@ function glassTower(p: Part, x: number, y: number, w: number, d: number, h: numb
 }
 // Newhaven Tower: the landmark. A chamfered square in plan, glass all the way up, its top cut into a crystal that leans
 // north-east to a point, lit at night; a glass lobby round its foot.
-function newhavenTower(p: Part, x: number, y: number, s: number, h: number) {
+const newhavenTower = (p: Part, x: number, y: number, ...a: any[]) => wearing({ glass:'blueglass', window:'blueglass' }, () => (newhavenTower_ as any)(p, x, y, ...a));
+function newhavenTower_(p: Part, x: number, y: number, s: number, h: number) {
   const c = 6, at = (u: number, v: number, z: number) => [x + u, y + v, z];
   const plan = [[c, 0], [s - c, 0], [s, c], [s, s - c], [s - c, s], [c, s], [0, s - c], [0, c]];
   p.extrude(plan.map(([u, v]) => at(u, v, Z)), [0, 0, h], 'n');
@@ -82,7 +85,8 @@ function newhavenTower(p: Part, x: number, y: number, s: number, h: number) {
 }
 // The arch: a tower whose top opens in an upturned parabola, two horns and a skybridge across the opening near the top
 // (after a real tower with the same trick)
-function archTower(p: Part, x: number, y: number, w: number, d: number, h: number, open: number) {
+const archTower = (p: Part, x: number, y: number, ...a: any[]) => wearing({ glass:'bronzeglass', window:'bronzeglass', kob:'gold', kod:'gold' }, () => (archTower_ as any)(p, x, y, ...a));
+function archTower_(p: Part, x: number, y: number, w: number, d: number, h: number, open: number) {
   const z0 = Z + open, cx = x + w / 2, H = Z + h;
   p.box(x, y, Z, w, d, open);
   for (const [M, fw] of faces(x, y, w, d, Z, open)) curtain(p, M, fw, open, { bay:1.7, lit:0.33 });
@@ -97,7 +101,8 @@ function archTower(p: Part, x: number, y: number, w: number, d: number, h: numbe
 }
 // The globe: a tapering glass shaft, its four corner columns running on up to a point, a lit globe held between them
 // (after a real tower with the same trick)
-function globeTower(p: Part, cx: number, cy: number, s: number, h: number) {
+const globeTower = (p: Part, cx: number, cy: number, ...a: any[]) => wearing({ glass:'lilacglass', window:'lilacglass', kob:'violet', kod:'violet' }, () => (globeTower_ as any)(p, cx, cy, ...a));
+function globeTower_(p: Part, cx: number, cy: number, s: number, h: number) {
   const top = Z + h * 0.62, hb = s / 2, ht = s * 0.3, apex = Z + h;
   const pts: THREE.Vector3[] = []; for (const [hw, z] of [[hb, Z], [ht, top]]) for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) pts.push(W(cx + a * hw, cy + b * hw, z));
   p.geo(new ConvexGeometry(pts), new THREE.Matrix4(), 'g');
@@ -110,7 +115,8 @@ function globeTower(p: Part, cx: number, cy: number, s: number, h: number) {
   beam(p, [cx, cy, apex], [cx, cy, apex + 11], 0.35, 'n');
 }
 // a tower that turns as it climbs: a square plan turned a little more on every floor; some floors lit whole at night
-function twistTower(p: Part, cx: number, cy: number, s: number, floors: number, turn: number) {
+const twistTower = (p: Part, cx: number, cy: number, ...a: any[]) => wearing({ body:'white', glass:'tealglass', window:'tealglass' }, () => (twistTower_ as any)(p, cx, cy, ...a));
+function twistTower_(p: Part, cx: number, cy: number, s: number, floors: number, turn: number) {
   const r = s / Math.SQRT2, fh = 3.6;
   for (let f = 0; f < floors; f++) { const a = Math.PI / 4 + f * turn, z = Z + f * fh;
     const sq = [0, 1, 2, 3].map(k => [cx + r * Math.cos(a + k * Math.PI / 2), cy + r * Math.sin(a + k * Math.PI / 2), z]);
@@ -119,7 +125,8 @@ function twistTower(p: Part, cx: number, cy: number, s: number, floors: number, 
   p.extrude([0, 1, 2, 3].map(k => [cx + r2 * Math.cos(a + k * Math.PI / 2), cy + r2 * Math.sin(a + k * Math.PI / 2), zt]), [0, 0, 5], 'l');
 }
 // flats: a slab with a balcony on every floor of its south face, punched windows on the east
-function flatsTower(p: Part, x: number, y: number, w: number, d: number, h: number, fh = 3.2) {
+const flatsTower = (p: Part, x: number, y: number, ...a: any[]) => wearing({ body:deal(FLATS, x, y) }, () => (flatsTower_ as any)(p, x, y, ...a));
+function flatsTower_(p: Part, x: number, y: number, w: number, d: number, h: number, fh = 3.2) {
   p.box(x, y, Z, w, d, h);
   const F = FRONT(x, y + d, Z + h);
   for (let z = fh; z < h - 0.5; z += fh) { p.box(x + 0.6, y + d, Z + z - 0.2, w - 1.2, 1.3, 0.2);
@@ -129,7 +136,8 @@ function flatsTower(p: Part, x: number, y: number, w: number, d: number, h: numb
   roof(p, x, y, w, d, Z + h);
 }
 // offices or shops a few floors high: ribbon windows on every floor, a glass shopfront at the bottom lit at night
-function midRise(p: Part, x: number, y: number, w: number, d: number, h: number, fh = 3.8) {
+const midRise = (p: Part, x: number, y: number, ...a: any[]) => wearing({ body:deal(BLOCKS_, x, y) }, () => (midRise_ as any)(p, x, y, ...a));
+function midRise_(p: Part, x: number, y: number, w: number, d: number, h: number, fh = 3.8) {
   p.box(x, y, Z, w, d, h);
   for (const [M, fw] of faces(x, y, w, d, Z, h)) {
     p.fill2(M, 0.3, h - 3.6, fw - 0.6, 3.2, 'window', 0.03).draw(M, [0, h - 3.9, fw, h - 3.9], 'line', 0.04);
@@ -140,7 +148,8 @@ function midRise(p: Part, x: number, y: number, w: number, d: number, h: number,
 }
 
 // ---- City Hall: a hall behind a colonnade under one deep flat roof, on a plinth over a forecourt with a long pool ----
-function cityHall(p: Part, x: number, y: number) {
+const cityHall = (p: Part, x: number, y: number, ...a: any[]) => wearing({ body:'marble', deck:'sandstone' }, () => (cityHall_ as any)(p, x, y, ...a));
+function cityHall_(p: Part, x: number, y: number) {
   const px = x + 2, py = y + 2, pw = 38, pd = 24, ph = 0.9, z0 = Z + ph, hh = 11;
   // the plinth, and two steps down to the forecourt along its south side
   p.box(px, py, Z, pw, pd, ph);
@@ -177,7 +186,8 @@ function cityHall(p: Part, x: number, y: number) {
 }
 
 // ---- Newhaven Market Hall, the mall: two floors under a glass barrel vault, its name over the doors on Exchange St ----
-function mall(p: Part, x: number, y: number, w: number, d: number) {
+const mall = (p: Part, x: number, y: number, ...a: any[]) => wearing({ body:'peach', deck:'cream' }, () => (mall_ as any)(p, x, y, ...a));
+function mall_(p: Part, x: number, y: number, w: number, d: number) {
   const h = 12.5;
   p.box(x, y, Z, w, d, h);
   for (const [M, fw] of faces(x, y, w, d, Z, h)) { p.fill2(M, 0, h - 4.6, fw, 4.2, 'window', 0.03).draw(M, [0, h - 4.8, fw, h - 4.8, 0, 3.4, fw, 3.4], 'line', 0.04);

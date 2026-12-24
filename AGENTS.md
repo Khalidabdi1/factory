@@ -360,6 +360,14 @@ which `zAt` reads), a builder in `world/`, a system in `sim/`, a line in `isles`
   are planted (`band`), the blocks (`BLOCKS`) lie along it and people walk it (`GRAINS`). A new building goes in `OBST`.
 - Phase 38: Halcyon Field (`FIELD`, `world/airport.ts`, `models/planes.ts`, `sim/airport.ts`). Everything on the ground moves one
   way round, and `runway(me)` keeps the runway to one at a time. A plane past the plate's edge is in `sky`.
+- Phase 39: colour (`kernel/paint.ts`). Every triangle carries a paint number (`Part.ink` → the `aPaint` attribute; 0 takes the
+  fill's own colour, `FILL_C`). It comes from the builder (`painted('leaf', () => …)` for everything drawn inside, `wearing({ body:'peach' }, …)`
+  for some fills only) or, for a whole part, from the name it is built under (`scheme('names', { fill: paint })`; a list is dealt round).
+  `Part.geo` paints crowns, pines, rocks and sunshades by their shape. Clones change paints with `repaint` (cars' `coat`, people's `dress`).
+  `RICH` in `light.ts` is what the shaders add to the flat paints, in colour only: a tone for each way a face looks, mottled ground
+  (`grain` fills), streaks of sky on `glass`, cloud shadows, the sea's depth; `skyOf(h)` is the sky behind the map.
+  The shaders mix grey to paint by `uWash`, a circle on the screen; `uSky` gilds sunrise and sunset. A new thing needs a scheme, or it
+  comes out cream. The mono map must not change: paints are never read there. `Host.put` takes a paint for unpainted stamps.
 - The header's strip shows four places and follows the view; the list beside it has them all.
 - `controls.update()` right after its target is set matters: before it the camera looks at the origin and `frame()` measures wrong.
 - Views 15–23: Rome `C`, pyramids `Y`, castle `K`, acropolis `A`, football `G`, volcano `M`, battle `B`, Halcyon `H`, airport `L`.
