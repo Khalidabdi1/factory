@@ -5,7 +5,8 @@ import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { $, DEBUG, REDUCED, canvas, hooks, noop, scene, sky, stage } from './shared';
 import { W } from './kernel/iso';
-import { LINE, applyTheme, shade } from './theme';
+import { LINE, SHADE, applyTheme, shade } from './theme';
+import { Shadows, U, sunAt } from './kernel/light';
 import { pose, setTextFar, v3 } from './kernel/part';
 import { clamp } from './kernel/math';
 import { Path } from './kernel/path';
@@ -262,6 +263,7 @@ window.addEventListener('keydown', e => {
 });
 
 // ---- loop ----
+const shadows = new Shadows();
 let last = performance.now(), acc = 0, cardT = 0;
 // one bad frame is logged (once per message) and skipped; it never stops the loop
 const reported = new Set();
@@ -313,7 +315,11 @@ function tick(now) {
   const sp = routeNext?.stop && screenAt(routeNext.p), sa = sp && anchorOf(selected);
   if (sp && sp[0] > 0 && sp[0] < stage.clientWidth && sp[1] > 30 && sp[1] < stage.clientHeight && Math.hypot(sp[0] - sa[0], sp[1] - sa[1]) > 70) placeAt($('tagStop'), sp, `next · ${routeNext.stop}`);
   else $('tagStop').hidden = true;
-  if (!lost) { renderer.info.autoReset = false; renderer.info.reset(); renderer.render(scene, camera);
+  if (!lost) { renderer.info.autoReset = false; renderer.info.reset();
+    // the sun (or the moon) and the shadows it throws; under cloud the shade softens to nothing
+    const sun = sunAt(hourAt(sim.t), U.uSun.value); U.uK.value = SHADE.now * sun * (1 - 0.85 * Math.max(weather.rain(), weather.fog())); U.uO.value.copy(controls.target);
+    shadows.update(dt, renderer, scene, camera, far ? 0.5 : tiny ? 0.12 : 0);
+    renderer.render(scene, camera);
     // the sky over it, in the same depth, with nothing cut off at the plate's edges
     if (sky.children.length) { const cp = renderer.clippingPlanes; renderer.clippingPlanes = []; renderer.autoClear = false; renderer.render(sky, camera); renderer.autoClear = true; renderer.clippingPlanes = cp; } }
 }
@@ -335,7 +341,7 @@ if (DEBUG) {
     view:i => { const v = frame(stage.clientWidth, stage.clientHeight, VIEWS[i]); goal = null; moveTarget(v.target); camera.zoom = v.zoom; camera.updateProjectionMatrix(); },
     select:id => select(find(id) ?? null), selected:() => selected?.id ?? null, find,
     // run one frame now (works in a hidden window, where the browser holds animation frames) and count its draw calls
-    drawCalls:() => { tick(performance.now()); return renderer.info.render.calls; },
+    drawCalls:() => { tick(performance.now()); return renderer.info.render.calls; }, shadows,
     // place an online order now (for a home by id, or any): returns the order
     order:id => placeOrder(id ? find(id) : homes[Math.floor(Math.random() * homes.length)]), orders, courier, roadnet:{ trip, locate, kerbStop, EDGES },
     // a robbery now (when the town is quiet): job 'bank' | 'shop' | 'port', plan 'surrender' | 'shootout' | 'getaway' | 'foot',

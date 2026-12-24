@@ -5,6 +5,7 @@ import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js
 import { gfx, noop } from '../shared';
 import { W } from './iso';
 import { FILL, LINE, TEXT, TEXT_TOK, css } from '../theme';
+import { CASTS, CAST_LAYER } from './light';
 
 // ---- parts: boxes and flat detail, collected into a few draw calls ----
 export const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -86,7 +87,7 @@ export class Part {
     const g = new THREE.Group(); if (name) g.name = name;
     for (const k in this.fill) {
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(this.fill[k], 3));
-      const m = new THREE.Mesh(geo, FILL[k]); m.userData.fill = k; g.add(m);
+      const m = new THREE.Mesh(geo, FILL[k]); m.userData.fill = k; if (CASTS.has(k)) m.layers.enable(CAST_LAYER); g.add(m);
     }
     for (const k in this.lines) {
       const l = new LineSegments2(new LineSegmentsGeometry().setPositions(this.lines[k]), LINE[k]);

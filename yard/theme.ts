@@ -1,6 +1,7 @@
 // @ts-nocheck
 import * as THREE from 'three';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
+import { U, patch } from './kernel/light';
 
 // ---- tokens → materials ----
 export const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -21,20 +22,27 @@ export const FILL = {}, LINE = {}, TEXT = { ink:[], paint:[] };
 for (const k in FILL_TOK) FILL[k] = new THREE.MeshBasicMaterial({ side:THREE.DoubleSide, polygonOffset:true, polygonOffsetFactor:1, polygonOffsetUnits:1 });
 // 1 css px at any zoom: the WebGL stand-in for vector-effect:non-scaling-stroke.
 for (const k in LINE_TOK) LINE[k] = new LineMaterial({ linewidth:1, worldUnits:false });
+// the sun's shade on them all, but for what is live (lit from inside, so to speak)
+const LAMPS = ['window', 'lamp', 'screen'];
+for (const k in FILL) if (k !== 'livef') patch(FILL[k], LAMPS.includes(k) ? 'lit' : 'face');
+for (const k in LINE) if (k !== 'live') patch(LINE[k], 'line');
 const DAYC = { fill:{}, line:{}, text:{} }, NIGHTC = { fill:{}, line:{}, text:{} };
 for (const g in NIGHT) for (const k in NIGHT[g]) NIGHTC[g][k] = new THREE.Color(NIGHT[g][k]);
+// how much darker a face in the shade is: the theme's own by day (--shade), the night palette's after dark
+export const SHADE = { day:0, night:0.42, now:0 };
 let dusk = 0;   // 0 is full day, 1 full night
 export function applyTheme() {
   for (const k in FILL_TOK) DAYC.fill[k] = new THREE.Color(css(FILL_TOK[k]));
   for (const k in LINE_TOK) DAYC.line[k] = new THREE.Color(css(LINE_TOK[k]));
   for (const k in TEXT_TOK) DAYC.text[k] = new THREE.Color(css(TEXT_TOK[k]));
+  SHADE.day = parseFloat(css('--shade')) || 0;
   shade(dusk, true);
 }
 // windows and lamps come on early in the dusk and go off late in the dawn
 export function shade(n, force) {
   if (!force && Math.abs(n - dusk) < 0.002) return;
-  dusk = n; const lit = Math.min(1, n * 1.8);
-  for (const k in FILL) FILL[k].color.copy(DAYC.fill[k]).lerp(NIGHTC.fill[k], k === 'window' || k === 'lamp' || k === 'screen' ? lit : n);
+  dusk = n; const lit = Math.min(1, n * 1.8); SHADE.now = SHADE.day + (SHADE.night - SHADE.day) * n; U.uLitK.value = 1 - lit;
+  for (const k in FILL) FILL[k].color.copy(DAYC.fill[k]).lerp(NIGHTC.fill[k], LAMPS.includes(k) ? lit : n);
   for (const k in LINE) LINE[k].color.copy(DAYC.line[k]).lerp(NIGHTC.line[k], n);
   for (const k in TEXT) { const c = DAYC.text[k].clone().lerp(NIGHTC.text[k], n); for (const m of TEXT[k]) m.color.copy(c); }
 }
