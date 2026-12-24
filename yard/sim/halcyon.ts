@@ -4,7 +4,7 @@ import { Host } from '../kernel/host';
 import { clamp, rand, rng, wrap } from '../kernel/math';
 import { pose } from '../kernel/part';
 import { Path } from '../kernel/path';
-import { CITY2, HALCYON } from '../isles';
+import { CITY2, FIELD } from '../isles';
 import { SEA_Z } from '../layout';
 import { GRAINS, ROAD2, TOPS, TRACK, TRACK_Z, buildAirTaxi, buildMag, buildManta, buildPod, cityStamps, droneStamp, halcyonGround, halcyonLow, halcyonTowers, roadZ } from '../world/halcyon';
 import { clock, hourAt, sim } from './core';
@@ -20,8 +20,8 @@ import { isleEntity } from './places';
 // evening two hundred and forty drones go up over the basin and draw in the sky.
 const Z = CITY2.z, CARS = 4, PITCH = 16.1;
 type V3 = [number, number, number];
-export const PADS: { name: string, p: V3, by: any }[] = [{ name:'the vertiport', p:[96, 694, Z + 0.2], by:null }, { name:'the vertiport', p:[118, 702, Z + 0.2], by:null }, { name:'the top of the Confluence', p:[TOPS.twin[0], TOPS.twin[1], TOPS.twin[2] + 1.7], by:null }, { name:'the vertiport', p:[140, 698, Z + 0.2], by:null }];
-export const STOPS: { name: string, s: number }[] = [{ name:'Halcyon Hall', s:TRACK.nearest(...(CITY2.station as [number, number])) + CARS * PITCH / 2 }];
+export const PADS: { name: string, p: V3, by: any }[] = [{ name:'the vertiport', p:[96, 694, Z + 0.2], by:null }, { name:'the vertiport', p:[118, 702, Z + 0.2], by:null }, { name:'the top of the Confluence', p:[TOPS.twin[0], TOPS.twin[1], TOPS.twin[2] + 1.7], by:null }, { name:'the vertiport', p:[140, 698, Z + 0.2], by:null }, ...FIELD.pads.map(([x, y]) => ({ name:'Halcyon Field', p:[x, y, FIELD.z + 0.15] as V3, by:null }))];
+export const STOPS: { name: string, s: number }[] = [{ name:'Halcyon Hall', s:TRACK.nearest(...(CITY2.station as [number, number])) + CARS * PITCH / 2 }, { name:'Halcyon Field', s:TRACK.nearest(FIELD.hall[0], 792) + CARS * PITCH / 2 }];
 export function buildHalcyonSys() {
   const low = halcyonLow(), towers = halcyonTowers(), base = halcyonGround(); base.add(low, towers); scene.add(base);
   const quiet = (g: THREE.Object3D) => { g.traverse((o: any) => { o.raycast = noop; }); return g; };

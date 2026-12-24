@@ -10,7 +10,8 @@ const PLACES: [string, [number, string, string][]][] = [
   ['The town', [[0, 'Factory', 'Plant 01 (1)'], [1, 'Warehouse', 'Warehouse 01 (2)'], [2, 'Shop', 'Corner Market (3)'], [3, 'Town', 'Streets and houses (4)'], [4, 'Coast', 'The seafront and the pier (5)'], [5, 'Car Works', 'Where the cars are made (6)']]],
   ['Newhaven', [[6, 'Newhaven', 'The city (7)'], [7, 'Metro', 'Newhaven Metro (8)'], [8, 'Motors', 'Newhaven Motors (9)'], [9, 'Port', 'The container port (P)']]],
   ['The east', [[10, 'East', 'The east country (E)'], [11, 'Village', 'Millbrook (V)'], [12, 'Sky', 'Beacon Hill Observatory (O)'], [13, 'Starbase', 'Gull Spit Starbase (S)'], [14, 'Circuit', 'Gull Bay Circuit (R)']]],
-  ['The islands', [[15, 'Rome', 'Isola Romana and the Colosseum (C)'], [16, 'Pyramids', 'The Desert Isle (Y)'], [17, 'Castle', 'Castle Rock (K)'], [18, 'Acropolis', 'Temple Rock (A)'], [19, 'Football', 'Harbour Point stadium (G)'], [20, 'Volcano', 'Mount Ember and its ski runs (M)'], [21, 'Battle', 'Rosemarch, two castles at war (B)'], [22, 'Halcyon', 'The city of the day after tomorrow (H)']]],
+  ['The islands', [[15, 'Rome', 'Isola Romana and the Colosseum (C)'], [16, 'Pyramids', 'The Desert Isle (Y)'], [17, 'Castle', 'Castle Rock (K)'], [18, 'Acropolis', 'Temple Rock (A)'], [19, 'Football', 'Harbour Point stadium (G)'], [20, 'Volcano', 'Mount Ember and its ski runs (M)'], [21, 'Battle', 'Rosemarch, two castles at war (B)']]],
+  ['The new city', [[22, 'Halcyon', 'The city of the day after tomorrow (H)'], [23, 'Airport', 'Halcyon Field (L)']]],
 ];
 
 // The plate around the map. React draws it once; the yard engine (loaded only in the browser) finds its parts by id
