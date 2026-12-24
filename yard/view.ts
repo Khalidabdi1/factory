@@ -7,6 +7,7 @@ import { $, DEBUG, REDUCED, canvas, hooks, noop, scene, sky, stage } from './sha
 import { W } from './kernel/iso';
 import { LINE, SHADE, applyTheme, shade } from './theme';
 import { Shadows, U, sunAt } from './kernel/light';
+import { roadVehicles } from './sim/roads';
 import { pose, setTextFar, v3 } from './kernel/part';
 import { clamp } from './kernel/math';
 import { Path } from './kernel/path';
@@ -24,7 +25,7 @@ import { buildFog, buildRain } from './world/weatherfx';
 import { orders, placeOrder } from './sim/courier';
 import { EDGES, kerbStop, locate, trip } from './sim/roadnet';
 
-export function initView({ courier, fairSys, fishingSys, fireSys, worksSys, trainSys, newhavenSys, metroSys, brtSys, motorsSys, portSys, eastSys, villageSys, obsSys, sbSys, millSys, f1Sys, joustSys, renderer, whG, shopG, factory, warehouse, gate, cafe, townHall, lighthouse, range, flats, homes }) {
+export function initView({ courier, fairSys, fishingSys, fireSys, worksSys, trainSys, newhavenSys, metroSys, brtSys, motorsSys, portSys, eastSys, villageSys, obsSys, sbSys, millSys, f1Sys, joustSys, headlights, renderer, whG, shopG, factory, warehouse, gate, cafe, townHall, lighthouse, range, flats, homes }) {
 let selected = null, hovered = null;
 // ---- camera & controls ----
 // (stood well back, so that a rocket three kilometres up is still in front of it)
@@ -318,6 +319,8 @@ function tick(now) {
   if (!lost) { renderer.info.autoReset = false; renderer.info.reset();
     // the sun (or the moon) and the shadows it throws; under cloud the shade softens to nothing
     const sun = sunAt(hourAt(sim.t), U.uSun.value); U.uK.value = SHADE.now * sun * (1 - 0.85 * Math.max(weather.rain(), weather.fog())); U.uO.value.copy(controls.target);
+    // and the lamps' pools and the headlights, as bright as the lamps themselves are by now
+    const lit = 1 - U.uLitK.value; U.uPool.value = 0.038 * lit; headlights.update(dt, roadVehicles(), lit, tiny);
     shadows.update(dt, renderer, scene, camera, far ? 0.5 : tiny ? 0.12 : 0);
     renderer.render(scene, camera);
     // the sky over it, in the same depth, with nothing cut off at the plate's edges

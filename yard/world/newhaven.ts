@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { FRONT, TOP, W } from '../kernel/iso';
+import { lampLight } from '../kernel/light';
 import { Part, v3 } from '../kernel/part';
 import { rand } from '../kernel/math';
 import { BRT_STOPS, CITY, CURB, MARINA, SEA_Z } from '../layout';
@@ -33,7 +34,7 @@ export function cityLamp(p: Part, x: number, y: number, double = false, ax = 0, 
   const [hw, hd] = ax ? [0.9, 0.4] : [0.4, 0.9];
   for (const s of double ? [1, -1] : [1]) {
     const hx = x + ax * 1.8 * s, hy = y + ay * 1.8 * s;
-    p.seg('line', W(x, y, z + 7.0), W(hx, hy, z + 7.25)).box(hx - hw / 2, hy - hd / 2, z + 7.05, hw, hd, 0.16, 'l');
+    p.seg('line', W(x, y, z + 7.0), W(hx, hy, z + 7.25)).box(hx - hw / 2, hy - hd / 2, z + 7.05, hw, hd, 0.16, 'l'); lampLight(hx, hy, z + 7.1, 8.6);
   }
 }
 // a tall palm: straighter and taller than the seafront's, a heavier crown of fronds

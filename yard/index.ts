@@ -46,6 +46,8 @@ import { buildStarbaseSys } from './sim/starbase';
 import { buildWindmillSys } from './sim/windmill';
 import { buildCircuitSys } from './sim/f1';
 import { buildJoustSys } from './sim/joust';
+import { bakeLight } from './kernel/light';
+import { buildHeadlights } from './world/headlights';
 import { initView } from './view';
 
 applyTheme();
@@ -275,6 +277,9 @@ const millSys = buildWindmillSys();
 const f1Sys = buildCircuitSys();
 // the tiltyard on the common east of the Plough, and the day's jousting
 const joustSys = buildJoustSys();
+// every lamp is standing: bake what they light, and hang the headlights' beams
+bakeLight(WORLD);
+const headlights = buildHeadlights(); scene.add(headlights.mesh);
 applyTheme();
 
 const lightG = factoryG.getObjectByName('light'), fans = factoryG.children.filter(o => o.name === 'fan');
@@ -310,4 +315,4 @@ sim.step = dt => {
 for (let t = 0; t < WARMUP; t += STEP) sim.step(STEP);
 resetStats();
 
-initView({ courier, fairSys, fishingSys, fireSys, worksSys, trainSys, newhavenSys, metroSys, brtSys, motorsSys, portSys, eastSys, villageSys, obsSys, sbSys, millSys, f1Sys, joustSys, renderer, whG, shopG, factory, warehouse, gate, cafe, townHall, lighthouse, range, flats, homes });
+initView({ courier, fairSys, fishingSys, fireSys, worksSys, trainSys, newhavenSys, metroSys, brtSys, motorsSys, portSys, eastSys, villageSys, obsSys, sbSys, millSys, f1Sys, joustSys, headlights, renderer, whG, shopG, factory, warehouse, gate, cafe, townHall, lighthouse, range, flats, homes });

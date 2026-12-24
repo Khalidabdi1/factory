@@ -1,6 +1,7 @@
 // @ts-nocheck
 import * as THREE from 'three';
 import { FRONT, TOP, W } from '../kernel/iso';
+import { lampLight } from '../kernel/light';
 import { Part, v3 } from '../kernel/part';
 import { rand } from '../kernel/math';
 import { AV, BAYS, BLOCKS, CURB, DOCKS, RAB, SEA_Z, STAGE, WORLD, ZEBRA_X } from '../layout';
@@ -32,7 +33,7 @@ export function lampPost(p, x, y, ax, ay, z = CURB) {
   p.box(x - 0.08, y - 0.08, z, 0.16, 0.16, 4.4);
   const hx = x + ax * 1.1, hy = y + ay * 1.1;
   p.seg('line', W(x, y, z + 4.3), W(hx, hy, z + 4.3));
-  p.box(hx - 0.3, hy - 0.18, z + 4.05, 0.6, 0.36, 0.18, 'l');
+  p.box(hx - 0.3, hy - 0.18, z + 4.05, 0.6, 0.36, 0.18, 'l'); lampLight(hx, hy, z + 4.1, 6.4);
 }
 // a bench facing n, s, e or w: seat, backrest on the far side, two legs
 // Mill Park's benches; walkers who stop in the park sit on them

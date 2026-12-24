@@ -13,7 +13,29 @@ export const CAST_LAYER = 1, CASTS = new Set(['body', 'deck', 'kob', 'kod', 'gla
 const SIZE = 2048, V3 = THREE.Vector3;
 export const U: Record<string, { value: any }> = {
   uO:{ value:new V3() }, uSun:{ value:new V3(0.4, 0.8, 0.4) }, uK:{ value:0 }, uLitK:{ value:1 }, uTx:{ value:0.1 },
-  uShadow:{ value:null }, uShadowM:{ value:new THREE.Matrix4() } };
+  uShadow:{ value:null }, uShadowM:{ value:new THREE.Matrix4() },
+  uMap:{ value:null }, uRect:{ value:new THREE.Vector4(0, 0, 1, 1) }, uPool:{ value:0 } };
+
+// ---- lamplight ----
+// What a lamp lights after dark: a pool on whatever lies under it, two flat steps, the inner brighter. The builders say
+// where their lamps are (their light's middle on the ground, how high they hang, how far they reach); once the town is
+// built the pools are baked into one map of the whole plate, a texel a metre, so a thousand lamps cost nothing to draw.
+// The map holds how far in from its pool's edge a point is (which keeps the edge crisp however close the view comes) and
+// the height of the lamp (nothing over it is lit).
+export const LAMPS: number[][] = [], lampLight = (x: number, y: number, z: number, r: number) => { LAMPS.push([x, y, z, r]); };
+const HMAX = 128;
+export function bakeLight({ x0, x1, y0, y1 }: { x0: number, x1: number, y0: number, y1: number }) {
+  const w = Math.ceil(x1 - x0), h = Math.ceil(y1 - y0), d = new Uint8Array(w * h * 4);
+  for (const [x, y, z, r] of LAMPS) {
+    const R = r + 2, i0 = Math.max(0, Math.floor(x - x0 - R)), i1 = Math.min(w - 1, Math.ceil(x - x0 + R)), j0 = Math.max(0, Math.floor(y - y0 - R)), j1 = Math.min(h - 1, Math.ceil(y - y0 + R));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      // (the pool's edge stands at a quarter, so the fall-off runs on past it and filters cleanly)
+      const v = 0.25 + 0.75 * (1 - Math.hypot(i + 0.5 + x0 - x, j + 0.5 + y0 - y) / r), k = (j * w + i) * 4; if (v <= 0) continue;
+      const b = Math.round(Math.min(1, v) * 255), top = Math.min(255, Math.ceil(z / HMAX * 255)); if (b > d[k]) d[k] = b; if (top > d[k + 1]) d[k + 1] = top; }
+  }
+  const t = new THREE.DataTexture(d, w, h, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
+  U.uMap.value = t; U.uRect.value.set(x0, y0, w, h);
+}
 
 const VERT = 'varying vec3 vWp; uniform vec3 uO;\n';
 const FRAG = `varying vec3 vWp; uniform vec3 uO, uSun; uniform float uK, uLitK, uTx; uniform sampler2DShadow uShadow; uniform mat4 uShadowM;
@@ -32,17 +54,26 @@ float sunOn(vec3 p) {
   return l <= 0.0 ? 0.0 : l * sunlit(p + uO + n * (0.03 + uTx * 1.6));
 }
 `;
+// the light of the lamps on a point: nothing outside a pool, less than half of it in the outer step, all in the inner
+const POOL = `uniform sampler2D uMap; uniform vec4 uRect; uniform float uPool;
+float pool(vec3 p) {
+  if (uPool <= 0.0) return 0.0;
+  vec4 m = texture2D(uMap, (p.xz - uRect.xy) / uRect.zw); if (p.y > m.g * ${HMAX}.0 + 0.5) return 0.0;
+  float w = clamp(fwidth(m.r), 0.002, 0.2);
+  return uPool * (0.4 * smoothstep(0.25 - w, 0.25 + w, m.r) + 0.6 * smoothstep(0.62 - w, 0.62 + w, m.r));
+}
+`;
 type Kind = 'face' | 'lit' | 'line';
 export function patch(m: any, kind: Kind) {
   m.onBeforeCompile = (s: any) => {
     Object.assign(s.uniforms, U);
     if (kind === 'line') {
       s.vertexShader = VERT + s.vertexShader.replace('#include <logdepthbuf_vertex>', '#include <logdepthbuf_vertex>\n vWp = (modelMatrix * vec4(position.y < 0.5 ? instanceStart : instanceEnd, 1.0)).xyz - uO;');
-      s.fragmentShader = FRAG + s.fragmentShader.replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb *= 1.0 - uK * 0.8 * (1.0 - sunlit(vWp + uO + VIEW * (0.08 + uTx)));\n#include <tonemapping_fragment>');
+      s.fragmentShader = FRAG + POOL + s.fragmentShader.replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb *= 1.0 - uK * 0.8 * (1.0 - sunlit(vWp + uO + VIEW * (0.08 + uTx)));\n gl_FragColor.rgb += 1.7 * pool(vWp + uO);\n#include <tonemapping_fragment>');
     } else {
       s.vertexShader = VERT + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vWp = (modelMatrix * vec4(transformed, 1.0)).xyz - uO;');
       // (a window or a lamp shades like any face by day, and not at all once it is lit)
-      s.fragmentShader = FRAG + s.fragmentShader.replace('#include <opaque_fragment>', `outgoingLight *= 1.0 - uK ${kind === 'lit' ? '* uLitK' : ''} * (1.0 - sunOn(vWp));\n#include <opaque_fragment>`);
+      s.fragmentShader = FRAG + POOL + s.fragmentShader.replace('#include <opaque_fragment>', `outgoingLight *= 1.0 - uK ${kind === 'lit' ? '* uLitK' : ''} * (1.0 - sunOn(vWp));\n${kind === 'lit' ? '' : 'outgoingLight += pool(vWp + uO);\n'}#include <opaque_fragment>`);
     }
   };
   m.customProgramCacheKey = () => `yard-${kind}`;

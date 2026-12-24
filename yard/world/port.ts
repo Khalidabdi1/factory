@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { FRONT, SIDE, TOP, W } from '../kernel/iso';
+import { lampLight } from '../kernel/light';
 import { Part } from '../kernel/part';
 import { rand } from '../kernel/math';
 import { CURB, PORT, SEA_Z } from '../layout';
@@ -23,7 +24,7 @@ export function buildPortGround() {
   p.box(X0, Y0, SEA_Z - 3, X1 - X0, Y1 - Y0, PZ - SEA_Z + 3, 'n');
   p.fill2(G, X0, Y0 + 2, X1 - X0, RL - 2 - Y0 - 2, 'road', 0.003);
   // the apron under the cranes: concrete by day, floodlit from the masts and the cranes after dark
-  p.fill2(G, X0 + 2, RL + 0.6, X1 - X0 - 4, RW - RL - 1.2, 'lamp', 0.002);
+  p.fill2(G, X0 + 2, RL + 0.6, X1 - X0 - 4, RW - RL - 1.2, 'deck', 0.002);
   p.box(X0, Y1 - 0.8, PZ, X1 - X0, 0.8, 0.35, 'n');
   for (let x = X0 + 16; x < X1; x += 16) p.draw(FRONT(X0, Y1 + 0.01, PZ), [x - X0, 0.3, x - X0, PZ - SEA_Z - 0.2], 'line', 0.01);
   // fenders on the wall, a cell behind each panel; bollards on the cope between them
@@ -58,6 +59,7 @@ export function buildPortGround() {
   for (const x of [682, 741, 800, 859, 918]) {
     p.cylZ(x, 316, PZ, 0.45, 32, 8, 'n').box(x - 1.8, 316 - 1.8, PZ + 32, 3.6, 3.6, 0.5, 'n');
     for (const [dx, dy] of [[-1.5, -1.5], [0.7, -1.5], [-1.5, 0.7], [0.7, 0.7]]) p.box(x + dx, 316 + dy, PZ + 31.4, 0.8, 0.8, 0.6, 'l');
+    lampLight(x, 316, PZ + 31.5, 27);
     for (let z = PZ + 1; z < PZ + 31; z += 1.2) p.seg('detail', W(x + 0.46, 316 - 0.3, z), W(x + 0.46, 316 + 0.3, z));
   }
   // the reefer racks at the west end: two bays of boxes on their ends, steel stairs and walkways up the racks, the
