@@ -47,6 +47,7 @@ import { buildWindmillSys } from './sim/windmill';
 import { buildCircuitSys } from './sim/f1';
 import { buildJoustSys } from './sim/joust';
 import { buildRomeSys } from './sim/rome';
+import { buildGizaSys } from './sim/giza';
 import { bakeLight } from './kernel/light';
 import { buildHeadlights } from './world/headlights';
 import { initView } from './view';
@@ -277,7 +278,7 @@ const f1Sys = buildCircuitSys();
 // the tiltyard on the common east of the Plough, and the day's jousting
 const joustSys = buildJoustSys();
 // the islands south of the coast
-const isles: any[] = [buildRomeSys()];
+const isles: any[] = [buildRomeSys(), buildGizaSys()];
 // every lamp is standing: bake what they light, and hang the headlights' beams
 bakeLight(WORLD);
 const headlights = buildHeadlights(); scene.add(headlights.mesh);

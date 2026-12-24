@@ -28,3 +28,11 @@ export const ROME = { c:[1148, 578], a:94, b:78, arena:[41.5, 24], z0:1.4, z1:7.
 export const ROMA = isle('Isola Romana', roundPoly(rectPoly(1030, 1306, 450, 772), 22), (() => { const t = terrace(ROME.top, ROME.z0, ROME.z1, ROME.skirt);
   // (the great flight of steps goes down through the skirt at an easier slope)
   return (x: number, y: number) => x > ROME.steps[0] && x < ROME.steps[1] && y > 716 && y < 738 ? ROME.z1 - (ROME.z1 - ROME.z0) * Math.max(0, Math.min(1, (y - 720) / 15)) : t(x, y); })());
+
+// ---- the Desert Isle ----
+// Three pyramids on the diagonal, as at Giza, each about six tenths of the size of the one it is after: middle, half its
+// base, height, courses. The Sphinx lies in its own quarry east of the second, looking east.
+export const GIZA = { z:5, pyramids:[{ id:'Great Pyramid', c:[1652, 566], b:70, h:89, n:40 }, { id:'Second Pyramid', c:[1524, 632], b:64, h:87, n:38 }, { id:'Third Pyramid', c:[1424, 704], b:32, h:40, n:20 }],
+  sphinx:[1664, 700], pit:[1636, 1694, 686, 714], pitZ:1.6, camp:[1490, 752] };
+export const DESERT = isle('Desert Isle', blob(1560, 636, 206, 158, 1.9, 0.045), (() => { let shore: Pt[];
+  return (x: number, y: number) => { shore ??= DESERT.shore; const [a, b, c, d] = GIZA.pit; return x > a && x < b && y > c && y < d ? GIZA.pitZ : 0.7 + (GIZA.z - 0.7) * ss(4, 44, edgeDist(shore, x, y)); }; })());
