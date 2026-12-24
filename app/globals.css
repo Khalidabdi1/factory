@@ -5,7 +5,7 @@
   --line:#3d4144; --detail:#2b2e30; --body:#17181a; --deck:#1b1d1f; --ground:#161719; --road:#111213;
   --ink:#868b8f; --ink-hi:#e6e8e9; --live:#f4f5f5;
   --ko:#d9dcde; --ko-deck:#e9ebec; --ko-line:#5a5f63; --glass:#0b0c0c;
-  --sea:#0f1112; --sand:#1c1d1f; --grass:#141517; --snow:#303336; --shade:.55;
+  --sea:#0f1112; --sand:#1c1d1f; --grass:#141517; --snow:#303336; --shade:.55; --foam:#4a4f53;
   --mono:var(--font-dm-mono),ui-monospace,"SF Mono",Menlo,Consolas,monospace;
 }
 @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) {
@@ -14,7 +14,7 @@
   --line:#8e9397; --detail:#c3c6c8; --body:#ececeb; --deck:#f3f3f2; --ground:#f0f0ef; --road:#e6e7e7;
   --ink:#6a6f73; --ink-hi:#16181a; --live:#0c0d0e;
   --ko:#2a2c2e; --ko-deck:#3a3d40; --ko-line:#0c0d0e; --glass:#e2e4e4;
-  --sea:#dde0e1; --sand:#f7f7f5; --grass:#e8e9e7; --snow:#fbfbfa; --shade:.3;
+  --sea:#dde0e1; --sand:#f7f7f5; --grass:#e8e9e7; --snow:#fbfbfa; --shade:.3; --foam:#fcfdfd;
 } }
 :root[data-theme="light"] {
   color-scheme: light;
@@ -22,7 +22,7 @@
   --line:#8e9397; --detail:#c3c6c8; --body:#ececeb; --deck:#f3f3f2; --ground:#f0f0ef; --road:#e6e7e7;
   --ink:#6a6f73; --ink-hi:#16181a; --live:#0c0d0e;
   --ko:#2a2c2e; --ko-deck:#3a3d40; --ko-line:#0c0d0e; --glass:#e2e4e4;
-  --sea:#dde0e1; --sand:#f7f7f5; --grass:#e8e9e7; --snow:#fbfbfa; --shade:.3;
+  --sea:#dde0e1; --sand:#f7f7f5; --grass:#e8e9e7; --snow:#fbfbfa; --shade:.3; --foam:#fcfdfd;
 }
 /* The page around the map. By day it follows the theme; after dark it turns dark in both themes, like the map does,
    so a light page never frames a night-time town. The map itself reads the theme tokens above, never these. */

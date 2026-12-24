@@ -4,6 +4,7 @@ import { FRONT, TOP, W } from '../kernel/iso';
 import { lampLight } from '../kernel/light';
 import { Part, v3 } from '../kernel/part';
 import { rand } from '../kernel/math';
+import { landfall, rectPoly } from '../shore';
 import { AV, BAYS, BLOCKS, CURB, DOCKS, RAB, SEA_Z, STAGE, WORLD, ZEBRA_X } from '../layout';
 import { buildOrchard, orchardClear } from './orchard';
 
@@ -207,6 +208,7 @@ function buildCoast(p, G) {
   for (const x of [196.1, 201.9]) { p.seg('line', W(x, 279, 2.05), W(x, 313, 2.05)); for (let y = 279; y <= 313; y += 3.4) p.seg('line', W(x, y, 1.15), W(x, y, 2.05)); }
   lampPost(p, 201.3, 312.4, -1, 0, 1.15);
   // breakwater rocks
+  landfall(rectPoly(400.4, 403.6, 290, 312));
   for (let y = 294; y < 311; y += 1.6) p.geo(crown, new THREE.Matrix4().compose(W(402 + rand(-0.8, 0.8), y, SEA_Z + 0.2), yaw(rand(0, 3)), v3(rand(1.4, 2), rand(0.9, 1.4), rand(1.4, 2))));
 }
 

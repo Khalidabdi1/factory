@@ -8,13 +8,13 @@ export const css = n => getComputedStyle(document.documentElement).getPropertyVa
 // window and lamp read as dark glass and pale metal by day, and light up at night; screen is a pierced screen's
 // holes, two-tone dark by day (the shadow behind the lattice) and lit like a window after dark
 const FILL_TOK = { ground:'--ground', road:'--road', body:'--body', deck:'--deck', kob:'--ko', kod:'--ko-deck', glass:'--glass', livef:'--live',
-  window:'--glass', lamp:'--deck', sea:'--sea', sand:'--sand', grass:'--grass', snow:'--snow', screen:'--ko' };
+  window:'--glass', lamp:'--deck', sea:'--sea', sand:'--sand', grass:'--grass', snow:'--snow', screen:'--ko', foam:'--foam' };
 const LINE_TOK = { line:'--line', detail:'--detail', koline:'--ko-line', live:'--live' };
 export const TEXT_TOK = { ink:'--ink', paint:'--line' };
 // Night is one palette for both themes: the day colours slide toward it after dusk.
 const NIGHT = {
   fill:{ ground:'#0e0f10', road:'#0a0b0b', body:'#111213', deck:'#141516', kob:'#8c9093', kod:'#999da0', glass:'#08090a', livef:'#f4f5f5',
-    window:'#e9ebec', lamp:'#f4f5f5', sea:'#090a0b', sand:'#141516', grass:'#0c0d0e', snow:'#232628', screen:'#e9ebec' },
+    window:'#e9ebec', lamp:'#f4f5f5', sea:'#090a0b', sand:'#141516', grass:'#0c0d0e', snow:'#232628', screen:'#e9ebec', foam:'#3a3f43' },
   line:{ line:'#33373a', detail:'#202325', koline:'#3d4144', live:'#f4f5f5' },
   text:{ ink:'#70757a', paint:'#33373a' } };
 export const FILL = {}, LINE = {}, TEXT = { ink:[], paint:[] };
@@ -24,8 +24,10 @@ for (const k in FILL_TOK) FILL[k] = new THREE.MeshBasicMaterial({ side:THREE.Dou
 for (const k in LINE_TOK) LINE[k] = new LineMaterial({ linewidth:1, worldUnits:false });
 // the sun's shade on them all, but for what is live (lit from inside, so to speak)
 const LAMPS = ['window', 'lamp', 'screen'];
-for (const k in FILL) if (k !== 'livef') patch(FILL[k], LAMPS.includes(k) ? 'lit' : 'face');
+for (const k in FILL) if (k !== 'livef') patch(FILL[k], LAMPS.includes(k) ? 'lit' : k === 'sea' ? 'sea' : 'face');
 for (const k in LINE) if (k !== 'live') patch(LINE[k], 'line');
+// the sea draws its swell and its surf itself, in the detail line's colour and in foam's
+U.uSwell.value = LINE.detail.color; U.uFoam.value = FILL.foam.color;
 const DAYC = { fill:{}, line:{}, text:{} }, NIGHTC = { fill:{}, line:{}, text:{} };
 for (const g in NIGHT) for (const k in NIGHT[g]) NIGHTC[g][k] = new THREE.Color(NIGHT[g][k]);
 // how much darker a face in the shade is: the theme's own by day (--shade), the night palette's after dark

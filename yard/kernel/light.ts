@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { shoreMap } from '../shore';
 
 // ---- light on flat fills ----
 // The faces are still flat and unlit in three.js's terms: a material a token. What is added to each, in its own shader,
@@ -14,7 +15,8 @@ const SIZE = 2048, V3 = THREE.Vector3;
 export const U: Record<string, { value: any }> = {
   uO:{ value:new V3() }, uSun:{ value:new V3(0.4, 0.8, 0.4) }, uK:{ value:0 }, uLitK:{ value:1 }, uTx:{ value:0.1 },
   uShadow:{ value:null }, uShadowM:{ value:new THREE.Matrix4() },
-  uMap:{ value:null }, uRect:{ value:new THREE.Vector4(0, 0, 1, 1) }, uPool:{ value:0 } };
+  uMap:{ value:null }, uRect:{ value:new THREE.Vector4(0, 0, 1, 1) }, uPool:{ value:0 },
+  uT:{ value:0 }, uSwell:{ value:new THREE.Color() }, uFoam:{ value:new THREE.Color() } };
 
 // ---- lamplight ----
 // What a lamp lights after dark: a pool on whatever lies under it, two flat steps, the inner brighter. The builders say
@@ -23,6 +25,8 @@ export const U: Record<string, { value: any }> = {
 // The map holds how far in from its pool's edge a point is (which keeps the edge crisp however close the view comes) and
 // the height of the lamp (nothing over it is lit).
 export const LAMPS: number[][] = [], lampLight = (x: number, y: number, z: number, r: number) => { LAMPS.push([x, y, z, r]); };
+// other lights that show in the sea (a lit front, a wheel, a lighthouse): where, how high, half how wide, how bright
+export const GLINTS: number[][] = [], glint = (x: number, y: number, z: number, r = 2, k = 0.8) => { GLINTS.push([x, y, z, r, k]); };
 const HMAX = 128;
 export function bakeLight({ x0, x1, y0, y1 }: { x0: number, x1: number, y0: number, y1: number }) {
   const w = Math.ceil(x1 - x0), h = Math.ceil(y1 - y0), d = new Uint8Array(w * h * 4);
@@ -32,6 +36,16 @@ export function bakeLight({ x0, x1, y0, y1 }: { x0: number, x1: number, y0: numb
       // (the pool's edge stands at a quarter, so the fall-off runs on past it and filters cleanly)
       const v = 0.25 + 0.75 * (1 - Math.hypot(i + 0.5 + x0 - x, j + 0.5 + y0 - y) / r), k = (j * w + i) * 4; if (v <= 0) continue;
       const b = Math.round(Math.min(1, v) * 255), top = Math.min(255, Math.ceil(z / HMAX * 255)); if (b > d[k]) d[k] = b; if (top > d[k + 1]) d[k + 1] = top; }
+  }
+  // the sea's own: how far each metre of it is from a shore (up to 64 m), and the streaks its lights draw on the water.
+  // A light h up over the water is seen in it h further on, straight down the page, smeared the same way by the swell.
+  const shore = shoreMap(x0, y0, w, h); for (let i = 0; i < shore.length; i++) d[i * 4 + 2] = Math.min(255, shore[i] * 4);
+  for (const [x, y, z, r, k] of [...LAMPS.map(([x, y, z, r]) => [x, y, z, 0.6 + r * 0.04, 0.8]), ...GLINTS]) {
+    const len = 4 + z * 0.55, cx = x + z, cy = y + z, R = len + r + 2;
+    for (let j = Math.max(0, Math.floor(cy - y0 - R)); j <= Math.min(h - 1, cy - y0 + R); j++) for (let i = Math.max(0, Math.floor(cx - x0 - R)); i <= Math.min(w - 1, cx - x0 + R); i++) {
+      const o = j * w + i; if (shore[o] <= 0) continue;
+      const dx = i + 0.5 + x0 - cx, dy = j + 0.5 + y0 - cy, u = Math.abs(dx - dy) * 0.7071 / r, v = Math.abs(dx + dy) * 0.7071 / len, a = k * (1 - Math.min(1, u) ** 2) * (1 - Math.min(1, v) ** 1.6);
+      d[o * 4 + 3] = Math.min(255, d[o * 4 + 3] + a * 255); }
   }
   const t = new THREE.DataTexture(d, w, h, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
   U.uMap.value = t; U.uRect.value.set(x0, y0, w, h);
@@ -63,7 +77,35 @@ float pool(vec3 p) {
   return uPool * (0.4 * smoothstep(0.25 - w, 0.25 + w, m.r) + 0.6 * smoothstep(0.62 - w, 0.62 + w, m.r));
 }
 `;
-type Kind = 'face' | 'lit' | 'line';
+// ---- the sea ----
+// Drawn in the same hairlines as everything else, but by the water's own shader, since it never holds still: the surf,
+// lines of foam that form some way out and roll in along every shore, breaking into lengths as they come; the swell, short
+// dashes that swim and fade, their size stepping up as the view draws back so there are always about as many of them on
+// screen; and after dark the lights along the water, broken into bars by it.
+const SEA = `uniform float uT; uniform vec3 uSwell, uFoam;
+float h21(vec2 p) { p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
+float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
+float dashes(vec2 p, float s, float px) {
+  p /= s; px /= s; vec2 q = p / vec2(9.0, 4.2), id = floor(q); float a = h21(id + 3.7), b = h21(id + 19.1), c = h21(id + 41.3);
+  vec2 o = (id + vec2(0.3 + 0.4 * a, 0.2 + 0.6 * b)) * vec2(9.0, 4.2); o.x += sin(uT * 0.33 + b * 6.28) * 1.6;
+  float len = 0.4 + 1.1 * c, on = smoothstep(0.1, 0.5, sin(uT * 0.55 + a * 40.0)) * step(0.32, c);
+  return on * (1.0 - smoothstep(len - px, len + px, abs(p.x - o.x))) * (1.0 - smoothstep(px * 0.5, px * 1.1, abs(p.y - o.y)));
+}
+vec3 sea(vec3 col, vec3 p) {
+  vec4 m = texture2D(uMap, (p.xz - uRect.xy) / uRect.zw); float d = m.b * 63.75, px = max(length(vec2(dFdx(p.x), dFdy(p.x))), 1e-4) * 1.2;
+  float l = max(0.0, log2(px * 7.0)), s = exp2(floor(l)), f = fract(l);
+  float sw = mix(dashes(p.xz, s, px), dashes(p.xz + 7.7, s * 2.0, px), smoothstep(0.25, 0.75, f)) * smoothstep(8.0, 20.0, d + s * 4.0);
+  col = mix(col, uSwell, sw);
+  float w = fwidth(d), ph = d / 6.0 + uT * 0.13 + 0.35 * vn(p.xz * 0.05), id = floor(ph), y = abs(fract(ph) - 0.5) * 6.0;
+  float gone = smoothstep(26.0, 6.0, d) * smoothstep(1.6, 0.7, w), len = smoothstep(0.0, 0.06, vn(p.xz * 0.11 + id * 17.3) - 0.36 - d * 0.013);
+  float foam = (1.0 - smoothstep(w * 0.6, w * 1.3, y)) * gone * len * step(0.4, d);
+  float edge = 0.9 + 0.7 * sin(uT * 0.6 + vn(p.xz * 0.07) * 9.0); foam = max(foam, (1.0 - smoothstep(w * 0.6, w * 1.3, abs(d - edge))) * smoothstep(1.8, 0.8, w) * step(0.05, d));
+  col = mix(col, uFoam, foam);
+  if (uPool > 0.0 && m.a > 0.0) { float u = (p.x - p.z) * 0.7071, v = (p.x + p.z) * 0.7071, n = vn(vec2(u * 0.3 + uT * 0.2, v * 1.15 - uT * 0.55)); col += uPool * 11.0 * m.a * smoothstep(0.42, 0.5, n * (0.5 + 0.8 * m.a)); }
+  return col;
+}
+`;
+type Kind = 'face' | 'lit' | 'line' | 'sea';
 export function patch(m: any, kind: Kind) {
   m.onBeforeCompile = (s: any) => {
     Object.assign(s.uniforms, U);
@@ -73,7 +115,7 @@ export function patch(m: any, kind: Kind) {
     } else {
       s.vertexShader = VERT + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vWp = (modelMatrix * vec4(transformed, 1.0)).xyz - uO;');
       // (a window or a lamp shades like any face by day, and not at all once it is lit)
-      s.fragmentShader = FRAG + POOL + s.fragmentShader.replace('#include <opaque_fragment>', `outgoingLight *= 1.0 - uK ${kind === 'lit' ? '* uLitK' : ''} * (1.0 - sunOn(vWp));\n${kind === 'lit' ? '' : 'outgoingLight += pool(vWp + uO);\n'}#include <opaque_fragment>`);
+      s.fragmentShader = FRAG + POOL + (kind === 'sea' ? SEA : '') + s.fragmentShader.replace('#include <opaque_fragment>', `${kind === 'sea' ? 'if (vWp.y + uO.y > -0.62 && vWp.y + uO.y < -0.5) outgoingLight = sea(outgoingLight, vWp + uO);\n' : ''}outgoingLight *= 1.0 - uK ${kind === 'lit' ? '* uLitK' : ''} * (1.0 - sunOn(vWp));\n${kind === 'lit' ? '' : 'outgoingLight += pool(vWp + uO);\n'}#include <opaque_fragment>`);
     }
   };
   m.customProgramCacheKey = () => `yard-${kind}`;

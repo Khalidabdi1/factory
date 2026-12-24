@@ -319,6 +319,7 @@ function tick(now) {
   if (!lost) { renderer.info.autoReset = false; renderer.info.reset();
     // the sun (or the moon) and the shadows it throws; under cloud the shade softens to nothing
     const sun = sunAt(hourAt(sim.t), U.uSun.value); U.uK.value = SHADE.now * sun * (1 - 0.85 * Math.max(weather.rain(), weather.fog())); U.uO.value.copy(controls.target);
+    U.uT.value = sim.t % 7200;
     // and the lamps' pools and the headlights, as bright as the lamps themselves are by now
     const lit = 1 - U.uLitK.value; U.uPool.value = 0.038 * lit; headlights.update(dt, roadVehicles(), lit, tiny);
     shadows.update(dt, renderer, scene, camera, far ? 0.5 : tiny ? 0.12 : 0);

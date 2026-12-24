@@ -4,6 +4,7 @@ import { lampLight } from '../kernel/light';
 import { Part, v3 } from '../kernel/part';
 import { rand } from '../kernel/math';
 import { BRT_STOPS, CITY, CURB, MARINA, SEA_Z } from '../layout';
+import { landfall, rectPoly } from '../shore';
 import { crown, lampPost, palm, tree, yaw } from './ground';
 
 // Newhaven's streets: the asphalt and its paint, the kerbs' furniture (lamps, palms, parked cars), the boulevard with its
@@ -150,6 +151,7 @@ function buildMarina(p: Part) {
   // the mole: rocks round the basin's south and east sides, a light at its end
   for (let x = 562; x < 640; x += 1.7) p.geo(crown, new THREE.Matrix4().compose(W(x + rand(-0.5, 0.5), M.mole, SEA_Z + 0.2), yaw(rand(0, 3)), v3(rand(1.3, 1.9), rand(0.8, 1.3), rand(1.3, 1.9))));
   for (let y = 298; y < M.mole; y += 1.7) p.geo(crown, new THREE.Matrix4().compose(W(639 + rand(-0.5, 0.5), y, SEA_Z + 0.2), yaw(rand(0, 3)), v3(rand(1.3, 1.9), rand(0.8, 1.3), rand(1.3, 1.9))));
+  landfall(rectPoly(561, 640, M.mole - 1, M.mole + 1)); landfall(rectPoly(638, 640, 290, M.mole));
   p.cylZ(562, M.mole, SEA_Z, 1.1, 2.6, 10).cylZ(562, M.mole, SEA_Z + 2.6, 0.75, 1.6, 10, 'k').box(561.6, M.mole - 0.4, SEA_Z + 4.2, 0.8, 0.8, 0.5, 'l');
   // the harbour master's hut at the head of the jetty, and the marina's name on the promenade's edge
   p.box(603.2, 276.4, CURB, 4.2, 2.4, 2.8).box(602.9, 276.1, CURB + 2.8, 4.8, 3.0, 0.2, 'k');

@@ -4,6 +4,7 @@ import { lampLight } from '../kernel/light';
 import { Part } from '../kernel/part';
 import { rand } from '../kernel/math';
 import { CURB, PORT, SEA_Z } from '../layout';
+import { landfall, rectPoly } from '../shore';
 import { BOX, boxInto } from '../models/port';
 import { beam } from '../models/works';
 import { cityLamp, datePalm } from './newhaven';
@@ -21,7 +22,7 @@ export const LIGHTS: number[][] = [];   // the breakwater's lights and the buoys
 export function buildPortGround() {
   const p = new Part(), G = TOP(0, 0, PZ + 0.01);
   // the deck: its wall down to the sea, its capping beam, its paving (concrete apron, asphalt yard)
-  p.box(X0, Y0, SEA_Z - 3, X1 - X0, Y1 - Y0, PZ - SEA_Z + 3, 'n');
+  p.box(X0, Y0, SEA_Z - 3, X1 - X0, Y1 - Y0, PZ - SEA_Z + 3, 'n'); landfall(rectPoly(X0, X1 + 5, Y0, Y1));
   p.fill2(G, X0, Y0 + 2, X1 - X0, RL - 2 - Y0 - 2, 'road', 0.003);
   // the apron under the cranes: concrete by day, floodlit from the masts and the cranes after dark
   p.fill2(G, X0 + 2, RL + 0.6, X1 - X0 - 4, RW - RL - 1.2, 'deck', 0.002);
@@ -120,6 +121,7 @@ export function buildPortGround() {
   for (const [a, b] of [[X0 + 1, PORT.ramp[0] - 1], [PORT.ramp[1] + 1, X1]]) for (const z of [PZ + 1.2, PZ + 2.4]) p.seg('line', W(a, Y0 + 0.6, z), W(b, Y0 + 0.6, z));
   // the breakwater: a mound of rock, its crest wall, a light tower at each head
   const [bx0, bx1, by0, by1] = PORT.breakwater, bm = (by0 + by1) / 2;
+  landfall(rectPoly(bx0 - 4, bx1 + 4, by0 - 3, by1 + 3));
   p.extrude([[bx0, by0 - 3, SEA_Z - 0.4], [bx0, by0, 2.2], [bx0, by1, 2.2], [bx0, by1 + 3, SEA_Z - 0.4]], [bx1 - bx0, 0, 0], 'n');
   p.box(bx0, bm - 0.6, 2.2, bx1 - bx0, 1.2, 1.4, 'n');
   for (let i = 0; i < 420; i++) { const x = rand(bx0, bx1), u = rand(0, 1), y = by1 + 3 * u, z = 2.2 + (SEA_Z - 0.4 - 2.2) * u, s = rand(0.4, 0.9);
