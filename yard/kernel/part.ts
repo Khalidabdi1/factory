@@ -17,7 +17,7 @@ export const TEX_PX = 64;
 export class Part {
   constructor() { this.fill = {}; this.lines = {}; this.texts = []; }
   tri(k, a, b, c) { (this.fill[k] ??= []).push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z); }
-  poly(k, p) { for (let i = 1; i < p.length - 1; i++) this.tri(k, p[0], p[i], p[i + 1]); }
+  poly(k, p) { for (let i = 1; i < p.length - 1; i++) this.tri(k, p[0], p[i], p[i + 1]); return this; }
   seg(k, a, b) { (this.lines[k] ??= []).push(a.x, a.y, a.z, b.x, b.y, b.z); return this; }
   // A flat polygon swept along e. Faces are turned to point away from the solid's middle; up-facing ones take the
   // deck fill, and only those steeper than 35° downward are left out, since the camera never sees them at any heading.

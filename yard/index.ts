@@ -46,6 +46,7 @@ import { buildStarbaseSys } from './sim/starbase';
 import { buildWindmillSys } from './sim/windmill';
 import { buildCircuitSys } from './sim/f1';
 import { buildJoustSys } from './sim/joust';
+import { buildRomeSys } from './sim/rome';
 import { bakeLight } from './kernel/light';
 import { buildHeadlights } from './world/headlights';
 import { initView } from './view';
@@ -275,6 +276,8 @@ const millSys = buildWindmillSys();
 const f1Sys = buildCircuitSys();
 // the tiltyard on the common east of the Plough, and the day's jousting
 const joustSys = buildJoustSys();
+// the islands south of the coast
+const isles: any[] = [buildRomeSys()];
 // every lamp is standing: bake what they light, and hang the headlights' beams
 bakeLight(WORLD);
 const headlights = buildHeadlights(); scene.add(headlights.mesh);
@@ -299,7 +302,7 @@ sim.step = dt => {
   sim.peds = sim.people.filter(p => onRoad(p.x, p.y));
   for (const p of sim.pallets) p.update(dt);
   for (const b of BOATS) b.update(dt);
-  gate.update(dt); whGate.update(dt); incident.update(dt); fireSys.update(dt); worksSys.update(dt); trainSys.update(dt); newhavenSys.update(dt); metroSys.update(dt); motorsSys.update(dt); portSys.update(dt); eastSys.update(dt); villageSys.update(dt); obsSys.update(dt); sbSys.update(dt); millSys.update(dt); f1Sys.update(dt); joustSys.update(dt);
+  gate.update(dt); whGate.update(dt); incident.update(dt); fireSys.update(dt); worksSys.update(dt); trainSys.update(dt); newhavenSys.update(dt); metroSys.update(dt); motorsSys.update(dt); portSys.update(dt); eastSys.update(dt); villageSys.update(dt); obsSys.update(dt); sbSys.update(dt); millSys.update(dt); f1Sys.update(dt); joustSys.update(dt); for (const s of isles) s.update(dt);
   for (const b of BAYS) glow(b.lamp, sim.trucks.some(t => t.bay === b && t.at?.name === 'bay'));
   for (const d of DOCKS) glow(d.lamp, sim.trucks.some(t => t.dock === d && t.at?.name === 'dock'));
   glow(lightG, sim.t % 1.6 < 0.18);
@@ -312,4 +315,4 @@ sim.step = dt => {
 for (let t = 0; t < WARMUP; t += STEP) sim.step(STEP);
 resetStats();
 
-initView({ courier, fairSys, fishingSys, fireSys, worksSys, trainSys, newhavenSys, metroSys, brtSys, motorsSys, portSys, eastSys, villageSys, obsSys, sbSys, millSys, f1Sys, joustSys, headlights, renderer, whG, shopG, factory, warehouse, gate, cafe, townHall, lighthouse, range, flats, homes });
+initView({ courier, fairSys, fishingSys, fireSys, worksSys, trainSys, newhavenSys, metroSys, brtSys, motorsSys, portSys, eastSys, villageSys, obsSys, sbSys, millSys, f1Sys, joustSys, isles, headlights, renderer, whG, shopG, factory, warehouse, gate, cafe, townHall, lighthouse, range, flats, homes });

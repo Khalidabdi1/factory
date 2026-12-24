@@ -44,6 +44,9 @@ export const OUTFITS = {
   // at the tourney: the herald in his tabard and hat, squires in livery
   herald:[civ('k', 'n', 'coat', 'short', 'hat', null, false)],
   squire:[civ('n', 'k', 'trousers', 'short', 'cap', null, true), civ('k', 'n', 'trousers', 'short', null, null, false)],
+  // Isola Romana: togas and stolas, tunics, and the men of the arena, stripped to the waist under their helmets
+  roman:[civ('n', 'n', 'coat', 'short', null, null, false), civ('n', 'k', 'skirt', 'bun', null, null, true), civ('k', 'n', 'coat', 'short', null, null, false), civ('n', 'n', 'skirt', 'short', null, 'bag', false), civ('k', 'k', 'coat', 'bun', null, null, true)],
+  gladiator:[civ('n', 'k', 'skirt', 'none', 'helmet', null, false), civ('n', 'n', 'skirt', 'none', 'helmet', null, false), civ('n', 'k', 'skirt', 'short', null, null, false)],
   // racing drivers on the podium, in their overalls and the team's cap
   racer:[civ('k', 'k', 'trousers', 'short', 'cap', null, false), civ('n', 'n', 'trousers', 'short', 'cap', null, false), civ('k', 'n', 'trousers', 'short', 'cap', null, true)],
 };

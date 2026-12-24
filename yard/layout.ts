@@ -1,6 +1,8 @@
 // @ts-nocheck
 import { scene } from './shared';
 import { EAST, L1X, MILLBROOK, RAIL_EAST, l1Rise, landZ } from './land';
+import { SHORE_Y } from './shore';
+import { isleZ } from './isles';
 
 // ---- layout (skill coords: +x east, +y south toward the sea, +z up) ----
 // thing           | x              | y          | notes
@@ -165,5 +167,6 @@ export const DECKS = [[196, 202, 278.7, 313, 1.15, true], [326, 334, 278.7, 297.
   [597.5, 602.5, 278.7, 327, 1.15, true], [571, 629, 300.8, 303.2, 1.15, false], [571, 629, 310.8, 313.2, 1.15, false], [571, 629, 320.8, 323.2, 1.15, false]];
 export const zAt = (x, y) => {
   for (const [x0, x1, y0, y1, z, ramp] of DECKS) if (x > x0 && x < x1 && y > y0 && y < y1) return ramp ? Math.min(z, CURB + (y - y0) * 0.45) : z;
+  if (y > SHORE_Y - 12) { const z = isleZ(x, y); if (z !== undefined) return z; }
   return BLOCKS.some(([x0, x1, y0, y1]) => x > x0 && x < x1 && y > y0 && y < y1) ? CURB : x > EAST.x0 ? landZ(x, y) : 0;
 };

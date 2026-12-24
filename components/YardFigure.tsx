@@ -32,6 +32,7 @@ export default function YardFigure() {
           <button data-view="12" title="Beacon Hill Observatory (O)">Sky</button>
           <button data-view="13" title="Gull Spit Starbase (S)">Starbase</button>
           <button data-view="14" title="Gull Bay Circuit (R)">Circuit</button>
+          <button data-view="15" title="Isola Romana and the Colosseum (C)">Rome</button>
         </nav>
       </div>
       <div className="stage" id="stage">
