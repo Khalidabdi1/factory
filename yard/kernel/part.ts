@@ -91,15 +91,15 @@ export class Part {
     }
     for (const k in this.lines) {
       const l = new LineSegments2(new LineSegmentsGeometry().setPositions(this.lines[k]), LINE[k]);
-      l.userData.line = k; l.raycast = noop; g.add(l);
+      l.userData.line = k; l.raycast = noop; if (k === 'fine' || k === 'hair') { l.visible = !textFar; FINE.push(l); } g.add(l);
     }
     for (const t of this.texts) g.add(textMesh(t));
     return g;
   }
 }
 // From far away (a few pixels a metre) lettering is a smudge: small text is left out there, a draw call each saved
-export const TEXT_MESHES = []; let textFar = false;
-export const setTextFar = far => { textFar = far; for (const m of TEXT_MESHES) m.visible = !far || m.userData.textSize >= 3; };
+export const TEXT_MESHES = [], FINE = []; let textFar = false;
+export const setTextFar = far => { textFar = far; for (const l of FINE) l.visible = !far; for (const m of TEXT_MESHES) m.visible = !far || m.userData.textSize >= 3; };
 // Text drawn flat on a plane: a canvas glyph texture (white) tinted by its token colour.
 function textMesh({ M, str, x, y, size, k, anchor, lift }) {
   const font = `500 ${TEX_PX}px ${css('--mono')}`;

@@ -18,22 +18,22 @@ export function floors(p: Part, f: Section, o: { z:number, h:number, fl?:number,
   let cur = ring(0.5 / F); const j0 = Math.floor((o.from ?? 0) * F), j1 = Math.ceil((o.to ?? 1) * F); if (j0) cur = ring((j0 + 0.5) / F);
   for (let j = j0; j < j1; j++) { const z0 = z + j * H, zs = z0 + H * edge, z1 = z0 + H, next = j + 1 < F ? ring((j + 1.5) / F) : null; let on = false, left = 0;
     for (let i = 0; i < n; i++) { const q = (i + 1) % n, a = cur[i], b = cur[q]; if (left-- <= 0) { on = r() < lit; left = 1 + Math.floor(r() * 5); }
-      p.poly(slab, [W(...a, z0), W(...b, z0), W(...b, zs), W(...a, zs)]).poly(on ? 'window' : 'glass', [W(...a, zs), W(...b, zs), W(...b, z1), W(...a, z1)]).seg('line', W(...a, zs), W(...b, zs)).seg('detail', W(...a, z0), W(...b, z0)); if (mull && i % mull === 0) p.seg('detail', W(...a, zs), W(...a, z1));
+      p.poly(slab, [W(...a, z0), W(...b, z0), W(...b, zs), W(...a, zs)]).poly(on ? 'window' : 'glass', [W(...a, zs), W(...b, zs), W(...b, z1), W(...a, z1)]).seg('line', W(...a, zs), W(...b, zs)).seg('hair', W(...a, z0), W(...b, z0)); if (mull && i % mull === 0) p.seg('hair', W(...a, zs), W(...a, z1));
       if (next) { const c = next[q], d = next[i]; p.poly(deck, [W(...a, z1), W(...b, z1), W(...c, z1), W(...d, z1)]); } } if (next) cur = next; }
   if ((o.to ?? 1) < 1) return p; const top = cur, zt = z + h, c = top.reduce((s, q) => [s[0] + q[0] / n, s[1] + q[1] / n], [0, 0]), C = W(c[0], c[1], zt + 0.02);
-  for (let i = 0; i < n; i++) { const q = (i + 1) % n, a = top[i], b = top[q]; p.poly(cap, [W(...a, zt), W(...b, zt), C]).seg('line', W(...a, zt), W(...b, zt)); if (crown) { const A = zt + crown(i / n * TAU), B = zt + crown(q / n * TAU); p.poly(slab, [W(...a, zt), W(...b, zt), W(...b, B), W(...a, A)]).seg('line', W(...a, A), W(...b, B)); if (i % 2 === 0) p.seg('detail', W(...a, zt), W(...a, A)); } } return p;
+  for (let i = 0; i < n; i++) { const q = (i + 1) % n, a = top[i], b = top[q]; p.poly(cap, [W(...a, zt), W(...b, zt), C]).seg('line', W(...a, zt), W(...b, zt)); if (crown) { const A = zt + crown(i / n * TAU), B = zt + crown(q / n * TAU); p.poly(slab, [W(...a, zt), W(...b, zt), W(...b, B), W(...a, A)]).seg('line', W(...a, A), W(...b, B)); if (i % 2 === 0) p.seg('hair', W(...a, zt), W(...a, A)); } } return p;
 }
 // a tube along a closed curve: at(s) its middle, e a unit vector in its plane, across it depth d and thickness r; its sides
 // in long folded bands that wind round it, white between glass
 export function tube(p: Part, at: (s: number) => { c: P3, e: P3, f: P3, r: number, d: number }, { n = 96, bands = 9, twist = 1, seed = 1, lit = 0.6 } = {}) {
   const r = lcg(seed), cuts: number[] = []; for (let k = 0; k < bands; k++) cuts.push(k / bands, (k + 0.62) / bands); const m = cuts.length, pt = (s: number, k: number): P3 => { const q = at(s), a = (cuts[((k % m) + m) % m] + Math.floor(k / m)) * TAU + twist * s, u = q.r * Math.cos(a), v = q.d * Math.sin(a), g = k % 2 ? 0.955 : 1; return [0, 1, 2].map(i => q.c[i] + (q.e[i] * u + q.f[i] * v) * g) as P3; };
   for (let k = 0; k < m; k++) { let on = false, left = 0; for (let i = 0; i < n; i++) { const s0 = i / n * TAU, s1 = (i + 1) / n * TAU, a = pt(s0, k), b = pt(s1, k), c = pt(s1, k + 1), d = pt(s0, k + 1); if (Math.max(a[2], b[2], c[2], d[2]) < 0) continue; if (left-- <= 0) { on = r() < lit; left = 2 + Math.floor(r() * 7); }
-    p.poly(k % 2 ? on ? 'window' : 'glass' : 'snow', [W(...a), W(...b), W(...c), W(...d)]).seg('line', W(...a), W(...b)); if (k % 2 || i % 3 === 0) p.seg('detail', W(...a), W(...d)); } } return p;
+    p.poly(k % 2 ? on ? 'window' : 'glass' : 'snow', [W(...a), W(...b), W(...c), W(...d)]).seg('line', W(...a), W(...b)); if (k % 2 || i % 3 === 0) p.seg('hair', W(...a), W(...d)); } } return p;
 }
 // a sheet over (u, v), its long edges drawn dark, its grid light; lip hangs an edge down from its v = 1 side
 export function sheet(p: Part, S: (u: number, v: number) => P3, { nu = 40, nv = 14, k = 'snow', lip = 0, gu = 2, gv = 2 } = {}) {
   const G = Array.from({ length:nu + 1 }, (_, i) => Array.from({ length:nv + 1 }, (_, j) => W(...S(i / nu, j / nv)))), up = (a: any) => a.clone().addScalar(0.09);
-  for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { p.poly(k, [G[i][j], G[i + 1][j], G[i + 1][j + 1], G[i][j + 1]]); if (j && j % gv === 0) p.seg('detail', up(G[i][j]), up(G[i + 1][j])); if (i && i % gu === 0) p.seg('detail', up(G[i][j]), up(G[i][j + 1])); }
+  for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { p.poly(k, [G[i][j], G[i + 1][j], G[i + 1][j + 1], G[i][j + 1]]); if (j && j % gv === 0) p.seg('hair', up(G[i][j]), up(G[i + 1][j])); if (i && i % gu === 0) p.seg('hair', up(G[i][j]), up(G[i][j + 1])); }
   for (let i = 0; i < nu; i++) for (const j of [0, nv]) p.seg('line', up(G[i][j]), up(G[i + 1][j])); for (let j = 0; j < nv; j++) for (const i of [0, nu]) p.seg('line', up(G[i][j]), up(G[i][j + 1]));
   if (lip) for (let i = 0; i < nu; i++) { const a = G[i][nv], b = G[i + 1][nv], c = b.clone(), d = a.clone(); c.y -= lip; d.y -= lip; p.poly('body', [a, b, c, d]).seg('line', d, c); } return p;
 }
@@ -41,7 +41,7 @@ export function sheet(p: Part, S: (u: number, v: number) => P3, { nu = 40, nv = 
 export function strip(p: Part, pts: Pt[], w: number, z: (i: number) => number, { k = 'deck', depth = 0, closed = false, side = 'body', lines = 'line', rail = 0 } = {}) {
   const n = pts.length, nm = pts.map((q, i) => { const a = closed ? pts[(i + n - 1) % n] : pts[Math.max(0, i - 1)], b = closed ? pts[(i + 1) % n] : pts[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; });
   for (let i = 0; i < (closed ? n : n - 1); i++) { const j = (i + 1) % n, e = (i: number, s: number, d = 0) => W(pts[i][0] + nm[i][0] * s * w / 2, pts[i][1] + nm[i][1] * s * w / 2, z(i) - d); p.poly(k, [e(i, -1), e(j, -1), e(j, 1), e(i, 1)]);
-    for (const s of [-1, 1]) { p.seg(lines, e(i, s, -0.02), e(j, s, -0.02)); if (depth) p.poly(side, [e(i, s), e(j, s), e(j, s, depth), e(i, s, depth)]).seg(lines, e(i, s, depth), e(j, s, depth)); if (rail) p.seg('detail', e(i, s, -rail), e(j, s, -rail)); } } return p;
+    for (const s of [-1, 1]) { p.seg(lines, e(i, s, -0.02), e(j, s, -0.02)); if (depth) p.poly(side, [e(i, s), e(j, s), e(j, s, depth), e(i, s, depth)]).seg(lines, e(i, s, depth), e(j, s, depth)); if (rail) p.seg('hair', e(i, s, -rail), e(j, s, -rail)); } } return p;
 }
 // ---- the lines of the ground ----
 // A field over the island whose level lines run its length in long waves and part round each thing that stands in it, as a

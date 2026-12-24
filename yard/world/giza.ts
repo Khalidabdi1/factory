@@ -19,7 +19,7 @@ type Pyr = { id: string, c: number[], b: number, h: number, n: number };
 // one in courses; west: only the half west of its middle. cap: the share of its height still cased, smooth
 function courses(p: Part, { c:[cx, cy], b, h, n }: Pyr, { half = false, cap = 0, foot = 0 } = {}) {
   const r = lcg(Math.round(cx)); const top = Math.round(n * (1 - cap));
-  for (let i = 0; i < top; i++) { const z0 = Z + h * i / n, e = b * (1 - i / n), dz = h / n, tone = i < foot ? 'k' : 'n'; p.box(cx - e, cy - e, z0, half ? e : 2 * e, 2 * e, dz, tone);
+  for (let i = 0; i < top; i++) { const z0 = Z + h * i / n, e = b * (1 - i / n), dz = h / n, tone = i < foot ? 'k' : 'n'; { const c: any = new Part(); c.box(cx - e, cy - e, z0, half ? e : 2 * e, 2 * e, dz, tone); if (i % 6 && i >= foot) { c.lines = { fine:c.lines.line }; } p.put(c, 0, 0); }   // (from far off only every sixth course is drawn)
     // the joints between blocks, here and there, on the faces the viewer sees
     for (let k = 0; k < (half ? 5 : 9) * (1 - i / n); k++) { const u = r() * 2 * e, v = r() * 2 * e, q = i < foot ? 'koline' : 'detail'; if (!half || u < e) p.seg(q, W(cx - e + u, cy + e + 0.03, z0), W(cx - e + u, cy + e + 0.03, z0 + dz)); if (!half) p.seg(q, W(cx + e + 0.03, cy - e + v, z0), W(cx + e + 0.03, cy - e + v, z0 + dz)); } }
   if (cap) { const e = b * cap * 1.06, z0 = Z + h * (1 - cap), A = W(cx, cy, Z + h), q = [[-e, -e], [half ? 0 : e, -e], [half ? 0 : e, e], [-e, e]].map(([x, y]) => W(cx + x, cy + y, z0)); q.forEach((a, i) => { const d = q[(i + 1) % 4]; if (half && i === 1) return; p.poly('snow', [a, d, A]).seg('line', a, d).seg('line', a, A); }); }

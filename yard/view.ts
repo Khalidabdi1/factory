@@ -36,7 +36,7 @@ const controls = new OrbitControls(camera, canvas);
 Object.assign(controls, { enableRotate:false, screenSpacePanning:true, zoomToCursor:true, enableDamping:!REDUCED, dampingFactor:0.12 });
 controls.mouseButtons = { LEFT:THREE.MOUSE.PAN, MIDDLE:THREE.MOUSE.DOLLY, RIGHT:THREE.MOUSE.PAN };
 controls.touches = { ONE:THREE.TOUCH.PAN, TWO:THREE.TOUCH.DOLLY_PAN };
-controls.target.copy(CENTER);
+controls.target.copy(CENTER); controls.update();   // (they set out looking at the origin: everything below measures by where the camera looks)
 controls.listenToKeyEvents(window);
 // the places the caption links jump to: [x0, x1, y0, y1]
 const WB = [WORLD.x0, WORLD.x1, WORLD.y0, WORLD.y1];
@@ -59,9 +59,9 @@ function resize() {
   const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return;
   renderer.setSize(w, h, false);
   Object.assign(camera, { left:-w / 2, right:w / 2, top:h / 2, bottom:-h / 2 });
-  const f = frame(w, h, WB, [-4, 50]); fitZoom = f.zoom; HOME = f.target; baseZoom = frame(w, h, [WORLD.x0, 1000, WORLD.y0, WORLD.y1], [-4, 50]).zoom;
+  const f = frame(w, h, WB, [-34, 60]), home = sized && w >= 600 && !goal && Math.abs(camera.zoom - fitZoom) < 1e-6; fitZoom = f.zoom;   // (whoever has not moved from the whole map keeps the whole map) HOME = f.target; baseZoom = frame(w, h, [WORLD.x0, 1000, WORLD.y0, WORLD.y1], [-4, 50]).zoom;
   controls.minZoom = fitZoom * 0.6; controls.maxZoom = baseZoom * 36;
-  if (!sized) { sized = true; const v = w < 600 ? frame(w, h, VIEWS[0]) : f; camera.zoom = v.zoom; moveTarget(v.target); }
+  if (!sized) { sized = true; const v = w < 600 ? frame(w, h, VIEWS[0]) : f; camera.zoom = v.zoom; moveTarget(v.target); } else if (home) { camera.zoom = f.zoom; moveTarget(f.target); }
   camera.zoom = clamp(camera.zoom, controls.minZoom, controls.maxZoom); camera.updateProjectionMatrix();
   for (const m of Object.values(LINE)) m.resolution.set(w, h);
 }
