@@ -36,6 +36,13 @@ export function edgeDist(poly: Pt[], x: number, y: number) {
     best = Math.min(best, Math.hypot(ax + dx * t - x, ay + dy * t - y)); }
   return best;
 }
+// the points of an inner outline seen from c in the directions of an outer one's points: a ring to match it, point for point
+export function offsetTo(outer: Pt[], inner: Pt[], c: Pt): Pt[] {
+  return outer.map(([x, y]) => { const dx = x - c[0], dy = y - c[1]; let best = Infinity;
+    for (let i = 0, j = inner.length - 1; i < inner.length; j = i++) { const [ax, ay] = inner[j], ex = inner[i][0] - ax, ey = inner[i][1] - ay, det = dx * ey - dy * ex; if (Math.abs(det) < 1e-9) continue;
+      const t = ((ax - c[0]) * ey - (ay - c[1]) * ex) / det, u = ((ax - c[0]) * dy - (ay - c[1]) * dx) / det; if (t > 0 && u >= -1e-6 && u <= 1 + 1e-6 && t < best) best = t; }
+    return best < Infinity ? [c[0] + dx * best, c[1] + dy * best] : [x, y]; });
+}
 // the distance from every cell of a grid of metres to the nearest land, exactly (a parabola pass each way)
 export function shoreMap(x0: number, y0: number, w: number, h: number) {
   const INF = 1e9, d = new Float32Array(w * h).fill(INF);

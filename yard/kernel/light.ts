@@ -24,17 +24,17 @@ export const U: Record<string, { value: any }> = {
 // built the pools are baked into one map of the whole plate, a texel a metre, so a thousand lamps cost nothing to draw.
 // The map holds how far in from its pool's edge a point is (which keeps the edge crisp however close the view comes) and
 // the height of the lamp (nothing over it is lit).
-export const LAMPS: number[][] = [], lampLight = (x: number, y: number, z: number, r: number) => { LAMPS.push([x, y, z, r]); };
+export const LAMPS: number[][] = [], lampLight = (x: number, y: number, z: number, r: number, even = 1) => { LAMPS.push([x, y, z, r, even]); };   // even: floodlight, the inner step filling out toward the pool's edge
 // other lights that show in the sea (a lit front, a wheel, a lighthouse): where, how high, half how wide, how bright
 export const GLINTS: number[][] = [], glint = (x: number, y: number, z: number, r = 2, k = 0.8) => { GLINTS.push([x, y, z, r, k]); };
 const HMAX = 128;
 export function bakeLight({ x0, x1, y0, y1 }: { x0: number, x1: number, y0: number, y1: number }) {
   const w = Math.ceil(x1 - x0), h = Math.ceil(y1 - y0), d = new Uint8Array(w * h * 4);
-  for (const [x, y, z, r] of LAMPS) {
+  for (const [x, y, z, r, even] of LAMPS) {
     const R = r + 2, i0 = Math.max(0, Math.floor(x - x0 - R)), i1 = Math.min(w - 1, Math.ceil(x - x0 + R)), j0 = Math.max(0, Math.floor(y - y0 - R)), j1 = Math.min(h - 1, Math.ceil(y - y0 + R));
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
       // (the pool's edge stands at a quarter, so the fall-off runs on past it and filters cleanly)
-      const v = 0.25 + 0.75 * (1 - Math.hypot(i + 0.5 + x0 - x, j + 0.5 + y0 - y) / r), k = (j * w + i) * 4; if (v <= 0) continue;
+      const v = 0.25 + 0.75 * even * (1 - Math.hypot(i + 0.5 + x0 - x, j + 0.5 + y0 - y) / r), k = (j * w + i) * 4; if (v <= 0) continue;
       const b = Math.round(Math.min(1, v) * 255), top = Math.min(255, Math.ceil(z / HMAX * 255)); if (b > d[k]) d[k] = b; if (top > d[k + 1]) d[k + 1] = top; }
   }
   // the sea's own: how far each metre of it is from a shore (up to 64 m), and the streaks its lights draw on the water.

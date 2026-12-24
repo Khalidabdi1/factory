@@ -36,3 +36,22 @@ export const GIZA = { z:5, pyramids:[{ id:'Great Pyramid', c:[1652, 566], b:70, 
   sphinx:[1664, 700], pit:[1636, 1694, 686, 714], pitZ:1.6, camp:[1490, 752] };
 export const DESERT = isle('Desert Isle', blob(1560, 636, 206, 158, 1.9, 0.045), (() => { let shore: Pt[];
   return (x: number, y: number) => { shore ??= DESERT.shore; const [a, b, c, d] = GIZA.pit; return x > a && x < b && y > c && y < d ? GIZA.pitZ : 0.7 + (GIZA.z - 0.7) * ss(4, 44, edgeDist(shore, x, y)); }; })());
+
+// ---- Castle Rock ----
+// A rock off the beach across the road from Millbrook's tiltyard. The curtain wall stands on it (the ward at z), its gate in
+// the east wall; a causeway runs out past it from the promenade, and a drawbridge crosses from its end to the gate.
+export const CASTLE = { z:5.2, ward:[1974, 2058, 336, 404], wall:9, tower:5.6, gateY:370, bridge:[2066.5, 2086.5], keep:[1990, 2014, 346, 368], way:{ x0:2086, x1:2096, y0:276, y1:380, z:4.6 } };
+export const CASTLE_ROCK = isle('Castle Rock', blob(2017, 370, 60, 50, 4.4, 0.05), (() => { const w = CASTLE.ward, t = terrace(rectPoly(w[0] - 8, w[1] + 8, w[2] - 7, w[3] + 7), -0.2, CASTLE.z, 12); return (x: number, y: number) => t(x, y); })());
+// the causeway out to it from the promenade, and (while it is down) the drawbridge from its end to the gate
+export const CAUSEWAY = isle('the causeway', rectPoly(CASTLE.way.x0 - 20, CASTLE.way.x1, 279, CASTLE.way.y1), (x, y) => x < CASTLE.way.x0 ? CASTLE.z : 0.15 + (CASTLE.way.z - 0.15) * ss(279, 302, y));
+CAUSEWAY.box = [CASTLE.way.x0 - 20, CASTLE.way.x1, 279, CASTLE.way.y1]; CAUSEWAY.shore = [[CASTLE.way.x0, 279], [CASTLE.way.x1, 279], [CASTLE.way.x1, CASTLE.way.y1], [CASTLE.way.x0 - 20, CASTLE.way.y1 - 6], [CASTLE.way.x0 - 20, CASTLE.gateY - 4], [CASTLE.way.x0, CASTLE.gateY - 4]];
+
+// ---- Temple Rock ----
+// A long flat-topped rock with the temples on it and a theatre in its south side.
+export const ACRO = { z:27, top:[2186, 2366, 338, 424], parthenon:[2272, 356, 70, 31], erech:[2226, 346, 23, 12], gate:[2194, 372, 14, 26], nike:[2192, 404, 6, 9], theatre:[2262, 430], r:[9.5, 40], stair:[2150, 385] };
+export const TEMPLE_ROCK = isle('Temple Rock', blob(2272, 390, 124, 80, 0.7, 0.05), (() => { const [x0, x1, y0, y1] = ACRO.top, top = roundPoly(rectPoly(x0, x1, y0, y1), 22), t = terrace(top, 2, ACRO.z, 9), [cx, cy] = ACRO.theatre, [r0, r1] = ACRO.r; let shore: Pt[];
+  return (x: number, y: number) => { shore ??= TEMPLE_ROCK.shore; const d = Math.hypot(x - cx, y - cy);
+    if (y < cy + 2 && d < r1) return d < r0 ? 3 : 3 + (d - r0) / (r1 - r0) * 17;
+    // (the way up from the landing on the west: a ramp to the gate)
+    if (Math.abs(y - ACRO.stair[1]) < 6 && x < ACRO.gate[0] && x > ACRO.stair[0]) return 2 + (ACRO.z - 2) * (x - ACRO.stair[0]) / (ACRO.gate[0] - ACRO.stair[0]);
+    return Math.max(0.6 + 1.4 * ss(0, 7, edgeDist(shore, x, y)), t(x, y)); }; })());

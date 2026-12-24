@@ -34,6 +34,8 @@ export default function YardFigure() {
           <button data-view="14" title="Gull Bay Circuit (R)">Circuit</button>
           <button data-view="15" title="Isola Romana and the Colosseum (C)">Rome</button>
           <button data-view="16" title="The Desert Isle and its pyramids (Y)">Pyramids</button>
+          <button data-view="17" title="The castle (K)">Castle</button>
+          <button data-view="18" title="Temple Rock (A)">Acropolis</button>
         </nav>
       </div>
       <div className="stage" id="stage">
