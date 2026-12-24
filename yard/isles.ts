@@ -55,3 +55,9 @@ export const TEMPLE_ROCK = isle('Temple Rock', blob(2272, 390, 124, 80, 0.7, 0.0
     // (the way up from the landing on the west: a ramp to the gate)
     if (Math.abs(y - ACRO.stair[1]) < 6 && x < ACRO.gate[0] && x > ACRO.stair[0]) return 2 + (ACRO.z - 2) * (x - ACRO.stair[0]) / (ACRO.gate[0] - ACRO.stair[0]);
     return Math.max(0.6 + 1.4 * ss(0, 7, edgeDist(shore, x, y)), t(x, y)); }; })());
+
+// ---- Harbour Point ----
+// Made land off the coast road between the port and the aqueduct, for the football ground: the pitch in the middle, the
+// stands a rounded oblong round it.
+export const PITCH = { c:[1134, 364], hw:52.5, hd:34, z:1.2, run:6, stand:25 };
+export const POINT = isle('Harbour Point', roundPoly(rectPoly(1036, 1232, 284, 442), 16), (x, y) => { const dx = Math.abs(x - PITCH.c[0]), dy = Math.abs(y - PITCH.c[1]); return dx < PITCH.hw + 5 && dy < PITCH.hd + 5 ? PITCH.z : 0.15 + 0.85 * ss(284, 292, y); });
