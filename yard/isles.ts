@@ -61,3 +61,18 @@ export const TEMPLE_ROCK = isle('Temple Rock', blob(2272, 390, 124, 80, 0.7, 0.0
 // stands a rounded oblong round it.
 export const PITCH = { c:[1134, 364], hw:52.5, hd:34, z:1.2, run:6, stand:25 };
 export const POINT = isle('Harbour Point', roundPoly(rectPoly(1036, 1232, 284, 442), 16), (x, y) => { const dx = Math.abs(x - PITCH.c[0]), dy = Math.abs(y - PITCH.c[1]); return dx < PITCH.hw + 5 && dy < PITCH.hd + 5 ? PITCH.z : 0.15 + 0.85 * ss(284, 292, y); });
+
+// ---- Ember Isle ----
+// One mountain that is both a volcano and a ski hill, like Etna: the crater at the top, ravines down the north and east,
+// a smooth white shoulder on the south-west with the runs on it, and the village on a flat by the shore at their foot.
+export const EMBER = { peak:[2142, 690], h:128, crater:17, deep:13, snow:46, village:[1998, 838], flat:[34, 66], top:[2096, 722], base:[2016, 822] };
+export const EMBER_ISLE = isle('Ember Isle', blob(2112, 706, 278, 164, 3.1, 0.05), (() => { const [px, py] = EMBER.peak, [vx, vy] = EMBER.village; let R: Float32Array;
+  // (how far the shore is from the peak in each direction, once)
+  const reach = () => { R = new Float32Array(361); const s = EMBER_ISLE.shore; for (let i = 0; i <= 360; i++) { const a = i / 180 * Math.PI, dx = Math.cos(a), dy = Math.sin(a); let best = Infinity; for (let q = 0, j = s.length - 1; q < s.length; j = q++) { const [ax, ay] = s[j], ex = s[q][0] - ax, ey = s[q][1] - ay, det = dx * ey - dy * ex; if (Math.abs(det) < 1e-9) continue; const t = ((ax - px) * ey - (ay - py) * ex) / det, u = ((ax - px) * dy - (ay - py) * dx) / det; if (t > 0 && u >= 0 && u <= 1 && t < best) best = t; } R[i] = best; } };
+  return (x: number, y: number) => { if (!R) reach(); const dx = x - px, dy = y - py, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx), deg = ((a * 180 / Math.PI) + 360) % 360, i = Math.floor(deg), r = R[i] + (R[i + 1] - R[i]) * (deg - i), { h, crater:c, deep } = EMBER;
+    if (d < c) return h - deep * (1 - (d / c) ** 2);
+    const t = Math.min(1, (d - c) / (r - c)), rough = 1 - 0.85 * Math.exp(-(((a - 2.5) / 0.75) ** 2)), rav = (Math.abs(Math.sin(a * 5.5 + 1.2 + t * 0.9)) - 0.6) * 11 * rough * Math.sin(Math.PI * Math.min(1, t * 1.25)) ** 1.2 * (t < 0.8 ? 1 : 0), z = 0.9 + (h - 0.9) * (1 - t) ** 1.5 + rav, w = 1 - ss(EMBER.flat[0], EMBER.flat[1], Math.hypot(x - vx, (y - vy) * 1.15));
+    return Math.max(0.7, z + (2.4 - z) * w); }; })());
+// the runs, from the top station down to the village
+export const RUNS: [string, string, number[][]][] = [['Cinder', 'blue', [[2094, 726], [2070, 742], [2084, 764], [2052, 776], [2060, 796], [2030, 806], [2016, 818]]], ['Ash Wednesday', 'red', [[2090, 720], [2058, 722], [2040, 746], [2036, 772], [2022, 790], [2012, 816]]], ['The Chimney', 'black', [[2096, 716], [2060, 700], [2020, 716], [2004, 752], [2008, 784], [2006, 812]]]];
+export const LAVA = [[2152, 694], [2184, 704], [2222, 700], [2262, 716], [2306, 712], [2350, 724], [2412, 723]];

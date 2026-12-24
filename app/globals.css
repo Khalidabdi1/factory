@@ -76,8 +76,8 @@ button:focus-visible { outline:2px solid var(--page-live); outline-offset:2px; }
 .card .foot { display:flex; gap:8px; }
 .card .foot button { padding:5px 12px; font-size:12px; text-transform:uppercase; letter-spacing:.12em; }
 .card .foot button[aria-pressed="true"] { color:var(--page-ink-hi); border-color:var(--page-live); }
-.sites { display:flex; flex-wrap:wrap; gap:4px 16px; }
-.sites button { border:0; background:none; padding:0; border-radius:3px; color:var(--page-ink); text-transform:uppercase; letter-spacing:.14em; }
+.sites { display:flex; flex-wrap:wrap; gap:4px 14px; font-size:12px; }
+.sites button { border:0; background:none; padding:0; border-radius:3px; color:var(--page-ink); text-transform:uppercase; letter-spacing:.1em; }
 .sites button:hover, .sites button[aria-current="true"] { color:var(--page-ink-hi); }
 .sites button[aria-current="true"] { text-decoration:underline; text-underline-offset:5px; }
 .note { position:absolute; inset:0; display:grid; place-items:center; text-align:center; padding:24px; line-height:1.6; }
@@ -87,6 +87,9 @@ button:focus-visible { outline:2px solid var(--page-live); outline-offset:2px; }
 @media (max-width:600px) {
   body { padding-block:10px; }
   figure { padding:12px 14px; border-radius:18px; }
+  /* two dozen places would fill half a phone: one row there, to swipe along */
+  .sites { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; max-width:100%; min-width:0; }
+  .sites button { flex:none; }
   .card { top:auto; bottom:10px; left:10px; right:10px; width:auto; max-height:55%; }
 }
 @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }

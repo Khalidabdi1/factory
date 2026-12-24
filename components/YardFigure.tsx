@@ -37,6 +37,7 @@ export default function YardFigure() {
           <button data-view="17" title="The castle (K)">Castle</button>
           <button data-view="18" title="Temple Rock (A)">Acropolis</button>
           <button data-view="19" title="Harbour Point, the football ground (G)">Football</button>
+          <button data-view="20" title="Mount Ember, the volcano and its ski runs (M)">Volcano</button>
         </nav>
       </div>
       <div className="stage" id="stage">
