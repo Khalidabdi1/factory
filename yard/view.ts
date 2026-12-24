@@ -75,15 +75,21 @@ canvas.addEventListener('wheel', () => { goal = null; }, { passive:true });
 function zoomBy(k) { goal = { zoom:clamp((goal?.zoom ?? camera.zoom) * k, controls.minZoom, controls.maxZoom), target:goal?.target }; }
 function resetView() { setFollow(false); goal = { zoom:fitZoom, target:HOME.clone() }; }
 function goView(i) { setFollow(false); goal = frame(stage.clientWidth, stage.clientHeight, VIEWS[i]); }
-const siteButtons = [...document.querySelectorAll('.sites button')];
-siteButtons.forEach((b, i) => { b.onclick = () => goView(i); });
+const sites = $('sites'), sitesAll = $('sitesAll'), siteButtons = [...sites.querySelectorAll('button')]; let siteNow = -1;
+siteButtons.forEach(b => { b.onclick = () => goView(+b.dataset.view); });
+sitesAll.onchange = () => { if (sitesAll.value !== '') goView(+sitesAll.value); sitesAll.value = ''; canvas.focus({ preventScroll:true }); };
+// the strip shows four places: step along it four at a time, and keep the one the view is over in sight
+const stepSites = d => sites.scrollBy({ left:d * sites.clientWidth, behavior:'smooth' }), endSites = () => { $('sitesPrev').disabled = sites.scrollLeft < 4; $('sitesNext').disabled = sites.scrollLeft > sites.scrollWidth - sites.clientWidth - 4; };
+$('sitesPrev').onclick = () => stepSites(-1); $('sitesNext').onclick = () => stepSites(1); sites.addEventListener('scroll', endSites, { passive:true }); endSites();
+sites.addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { sites.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive:false });
 function markSite() {
   const t = controls.target, close = camera.zoom > fitZoom * 1.3;
   // of the places the view is over, the one it is centred on (a box is moved to where its height puts it on the ground)
   let i = -1, best = Infinity;
   if (close) VIEWS.forEach(([x0, x1, y0, y1, z0 = 0, z1 = 12], k) => { const m = (z0 + z1) / 2, d = Math.hypot((x0 + x1) / 2 - m - t.x, (y0 + y1) / 2 - m - t.z);
     if (t.x >= x0 - m && t.x <= x1 - m && t.z >= y0 - m && t.z <= y1 - m && d < best) { best = d; i = k; } });
-  siteButtons.forEach((b, k) => b.setAttribute('aria-current', k === i));
+  if (i === siteNow) return; siteNow = i;
+  siteButtons.forEach((b, k) => { const on = +b.dataset.view === i; b.setAttribute('aria-current', on); if (on) sites.scrollTo({ left:Math.floor(k / 4) * sites.clientWidth, behavior:'smooth' }); });
 }
 function skipTime() { shift.goal += 6; }
 
