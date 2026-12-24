@@ -58,9 +58,9 @@ export const TEMPLE_ROCK = isle('Temple Rock', blob(2272, 390, 124, 80, 0.7, 0.0
 
 // ---- Harbour Point ----
 // Made land off the coast road between the port and the aqueduct, for the football ground: the pitch in the middle, the
-// stands a rounded oblong round it.
-export const PITCH = { c:[1134, 364], hw:52.5, hd:34, z:1.2, run:6, stand:25 };
-export const POINT = isle('Harbour Point', roundPoly(rectPoly(1036, 1232, 284, 442), 16), (x, y) => { const dx = Math.abs(x - PITCH.c[0]), dy = Math.abs(y - PITCH.c[1]); return dx < PITCH.hw + 5 && dy < PITCH.hd + 5 ? PITCH.z : 0.15 + 0.85 * ss(284, 292, y); });
+// stands round it under one pleated shell.
+export const PITCH = { c:[1134, 364], hw:52.5, hd:34, z:1.2, run:6, stand:23 };
+export const POINT = isle('Harbour Point', roundPoly(rectPoly(1026, 1242, 284, 445), 26), (x, y) => { const dx = Math.abs(x - PITCH.c[0]), dy = Math.abs(y - PITCH.c[1]); return dx < PITCH.hw + 5 && dy < PITCH.hd + 5 ? PITCH.z : 0.15 + 0.85 * ss(284, 292, y); });
 
 // ---- Ember Isle ----
 // One mountain that is both a volcano and a ski hill, like Etna: the crater at the top, ravines down the north and east,

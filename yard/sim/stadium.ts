@@ -4,7 +4,7 @@ import { W } from '../kernel/iso';
 import { clamp, rand, rng, wrap } from '../kernel/math';
 import { Part, pose } from '../kernel/part';
 import { PITCH } from '../isles';
-import { boardFace, buildBall, buildFooter, buildStadium, standCrowd } from '../world/stadium';
+import { arrivals, boardFace, buildBall, buildFooter, buildSail, buildStadium, stadiumCut, stadiumShell, standCrowd } from '../world/stadium';
 import { clock, hourAt, sim } from './core';
 import { FAR, TINY } from './person';
 import { Folk, paths, type Place } from './folk';
@@ -22,7 +22,7 @@ const NAMES_ = ['Ellis', 'Barnaby', 'Croft', 'Dray', 'Eastman', 'Fenn', 'Garland
 const FORM = [[-0.97, 0], [-0.62, -0.66], [-0.68, -0.22], [-0.68, 0.22], [-0.62, 0.66], [-0.1, -0.7], [-0.2, -0.22], [-0.2, 0.22], [-0.1, 0.7], [0.34, -0.2], [0.3, 0.24]], ROLE = ['goalkeeper', 'right back', 'centre half', 'centre half', 'left back', 'right wing', 'midfield', 'midfield', 'left wing', 'striker', 'striker'];
 type Pl = any;
 export function buildStadiumSys() {
-  const base = buildStadium(); scene.add(base); const crowds = Array.from({ length:8 }, (_, q) => { const g = standCrowd(q); g.visible = false; scene.add(g); return g; });
+  const base = buildStadium(); scene.add(base); base.add(stadiumShell(false)); const shell = stadiumShell(true), cut = stadiumCut(), sails = [1, -1].map(h => { const g = buildSail(h); base.add(g); return g; }); cut.visible = false; base.add(shell, cut); let sail = 0.05; const outside = arrivals(); outside.visible = false; base.add(outside); const crowds = Array.from({ length:8 }, (_, q) => { const g = standCrowd(q); g.visible = false; scene.add(g); return g; });
   const players: Pl[] = []; for (const side of [0, 1]) FORM.forEach((f, i) => { const m = buildFooter(side ? 'n' : 'k', i === 0); m.g.visible = false; scene.add(m.g); const k: Pl = { kind:'footballer', id:NAMES_[side * 11 + i], side, i, f, m, groups:[m.g], pick:[0, 0, 1.2], x:CX, y:CY, h:0, v:0, phase:i, goals:0, km:0,
     status() { return M.phase === 'off' ? 'off the pitch' : M.has === this ? 'on the ball' : this.job ?? 'in position'; }, info() { return { kind:`${ROLE[i]} · ${M.teams[side][0]}`, title:`${i + 1 > 11 ? '' : `${i + 1}. `}${this.id}`, status:this.status(), rows:[['Goals today', String(this.goals)], ['Covered', `${(this.km / 1000 * 8).toFixed(1)} km`], ['Speed', `${Math.round(this.v * 3.6)} km/h`]] }; }, readout() { return `${this.id} · ${this.status()}`.toLowerCase(); } }; m.g.userData.entity = k; players.push(k); return k; });
   const ballG = buildBall(); ballG.visible = false; scene.add(ballG); const ball = { x:CX, y:CY, z:0, vx:0, vy:0, vz:0 };
@@ -75,8 +75,8 @@ export function buildStadiumSys() {
   const lineUp = (dt: number, spread = false) => { let ok = true; for (const p of players) { const d = dir(p.side), tx = CX + d * HW * Math.min(p.f[0] - (spread ? 0 : 0.06), M.ko === p.side && p.i > 8 ? -0.01 : -0.06) + (M.ko === p.side && p.i === 9 ? d * 0.4 : 0), ty = CY + HD * p.f[1] * (M.ko === p.side && p.i > 8 ? 0.12 : 1); run(p, tx, ty, 5, dt); if (Math.hypot(tx - p.x, ty - p.y) > 1.6) ok = false; } return ok; };
   const tunnel = (dt: number) => { let gone = true; for (const p of players) { const ty = CY - HD - 4; run(p, CX + (p.i - 5) * 0.6, ty, 3.4, dt); if (Math.hypot(p.x - CX - (p.i - 5) * 0.6, p.y - ty) > 1.2) gone = false; } return gone; };
 
-  const ground: any = isleEntity(base, { id:'Harbour Point', kind:'Football ground · Newhaven', box:[1040, 1228, 296, 432], z:[0, 34], status:() => M.phase === 'off' ? 'next match at three' : `${M.teams[0][0]} ${M.score[0]}–${M.score[1]} ${M.teams[1][0]} · ${clockText().toLowerCase()}`, rows:() => { const [a, b] = M.poss, s = a + b; return [['Playing', `${M.teams[0][0]}, ${M.teams[0][1]}`], ['Against', `${M.teams[1][0]}, ${M.teams[1][1]}`], ...(M.phase !== 'off' ? [['Goals', M.log.slice(-4).join(' · ') || 'none yet'], ['Shots', `${M.shots[0]} – ${M.shots[1]}`], ['Possession', `${Math.round(a / s * 100)}% – ${Math.round(b / s * 100)}%`], ['Crowd', '31,240']] : []), ...(M.results[0] ? [['Last result', M.results[0]]] : []), ['It is', clock(sim.t)]] as [string, string][]; }, actions:() => M.phase === 'off' ? [['Kick off now', () => start()]] : M.has ? [['Follow the ball', () => hooks.track(M.has ?? players[9])]] : [] }, []);
-  ground.kind = 'stadium';
+  const ground: any = isleEntity(base, { id:'Harbour Point', kind:'Football ground · Newhaven', box:[1036, 1232, 294, 434], z:[0, 54], status:() => M.phase === 'off' ? 'next match at three' : `${M.teams[0][0]} ${M.score[0]}–${M.score[1]} ${M.teams[1][0]} · ${clockText().toLowerCase()}`, rows:() => { const [a, b] = M.poss, s = a + b; return [['Playing', `${M.teams[0][0]}, ${M.teams[0][1]}`], ['Against', `${M.teams[1][0]}, ${M.teams[1][1]}`], ...(M.phase !== 'off' ? [['Goals', M.log.slice(-4).join(' · ') || 'none yet'], ['Shots', `${M.shots[0]} – ${M.shots[1]}`], ['Possession', `${Math.round(a / s * 100)}% – ${Math.round(b / s * 100)}%`], ['Crowd', '31,240']] : []), ...(M.results[0] ? [['Last result', M.results[0]]] : []), ['Roof', sail > 0.98 ? 'closed' : sail > 0.06 ? 'the sail is running out' : 'open to the sky'], ['It is', clock(sim.t)]] as [string, string][]; }, actions:() => M.phase === 'off' ? [['Kick off now', () => start()]] : M.has ? [['Follow the ball', () => hooks.track(M.has ?? players[9])]] : [] }, []);
+  ground.kind = 'stadium'; base.userData.peek = { shell, cut, near:true, hides:() => false, box:[CX - 60, CX + 60, CY - 44, CY + 44], z:[0, 24] };
   function start() { M.day++; const h = M.day % CLUBS.length, a = (M.day * 2 + 1) % CLUBS.length; M.teams = [CLUBS[h], CLUBS[a === h ? (a + 1) % CLUBS.length : a]]; Object.assign(M, { phase:'out', t:0, half:1, score:[0, 0], shots:[0, 0], poss:[1, 1], log:[], has:null, last:null, shot:null, fetch:null, ko:0 }); ball.x = CX; ball.y = CY; ball.z = 0; for (const p of players) { p.goals = 0; p.km = 0; p.x = CX + (p.i - 5) * 0.6; p.y = CY - HD - 4 - p.side; } }
   // ---- people outside ----
   const route = paths([[[1060, 277], [1134, 277]], [[1134, 277], [1210, 277]], [[1134, 277], [1134, 291]], [[1072, 291], [1134, 291]], [[1134, 291], [1194, 291]]]), up = Math.PI / 2, fans: Place = { id:'fans', kind:'Harbour Point', route, gate:[1134, 296.5], hours:[8, 23.5], spots:[{ p:[1074, 290.6], name:'the club shop', say:'choosing a scarf', h:-up, w:2 }, { p:[1192, 290.6], name:'the ticket office', say:'in the queue for tickets', h:-up, w:2 }, { p:[1134, 289.4], name:'the statue', say:'meeting a friend by the statue', h:-up }, { p:[1100, 292], name:'the turnstiles', say:'waiting for the gates', h:up }, { p:[1160, 292], name:'the turnstiles', say:'comparing line-ups', h:up }, { p:[1090, 277.4], name:'the promenade', say:'eating chips on the promenade', h:up }] };
@@ -84,7 +84,7 @@ export function buildStadiumSys() {
 
   let lastH = hourAt(sim.t);
   const place = () => { const show = !FAR && M.phase !== 'off' && !M.inside; for (const p of players) { p.m.g.visible = show; if (!show) continue; pose(p.m.g, p.x, p.y, p.h, PZ + (p.jump ?? 0)); const s = Math.min(0.85, p.v * 0.14) * Math.sin(p.phase * 1.7); p.m.legs[0].rotation.z = s; p.m.legs[1].rotation.z = -s; for (const l of p.m.legs) l.visible = !TINY; } ballG.visible = show; if (show) { pose(ballG, ball.x, ball.y, 0, PZ + 0.2 + ball.z); ballG.rotation.z = -(ball.x + ball.y) * 2; } };
-  return { base, M, start, peeks:[], entities:() => [ground, ...players, ...folk], vehicles:() => [],
+  return { base, M, start, peeks:[[base, ground]], entities:() => [ground, ...players, ...folk], vehicles:() => [],
     update(dt: number) {
       const h = hourAt(sim.t); if (M.phase === 'off' && lastH < 15 && h >= 15 && h < 16) start(); lastH = h;
       switch (M.phase) {
@@ -99,7 +99,10 @@ export function buildStadiumSys() {
       }
       // the crowd: in from an hour before; a goal has them up, and now and then a wave goes round
       const seated = M.phase !== 'off' && !(M.phase === 'full' && M.t > 14) || h >= 13.8 && h < 15; M.cheer = Math.max(0, M.cheer - dt); if (M.phase === 'on' && M.wave < 0 && rng() < dt / 50) M.wave = 0; if (M.wave >= 0 && (M.wave += dt * 2.6) > 18) M.wave = -1;
+      outside.visible = !FAR && (h >= 12.9 && h < 15 && M.phase === 'off' || M.phase === 'full' && M.t > 9 || M.phase === 'out' && M.half === 1);
       crowds.forEach((g, q) => { g.visible = seated; const w = M.wave >= 0 ? Math.max(0, 1 - Math.abs(M.wave % 8 - q)) * 0.9 : 0; g.position.y = Math.max(w, M.cheer > 0 ? Math.abs(Math.sin(sim.t * 7.5 + q * 0.8)) * 0.5 * Math.min(1, M.cheer) : 0); });
+      // the sail: out over the pitch in the rain and through the heat of the day, in for a match
+      const shut = hooks.raining() || M.phase === 'off' && h > 10.5 && h < 13.6; sail += clamp((shut ? 1 : 0.05) - sail, -dt / 9, dt / 9); for (const g of sails) g.scale.z = sail;
       place(); drawBoard();
     }, detail() { place(); } };
 }
