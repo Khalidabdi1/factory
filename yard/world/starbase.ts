@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { FRONT, SIDE, TOP, W, plane } from '../kernel/iso';
 import { Part, v3 } from '../kernel/part';
 import { SEA_Z } from '../layout';
+import { landfall } from '../shore';
 import * as worksM from '../models/works';
 import { BARREL, R, RAPTOR, SHIP_PIECES, buildRaptor, hullInto, noseInto, shipAftInto } from '../models/starship';
 const { beam, buildRobot } = worksM as any;
@@ -73,6 +74,7 @@ function ground(p: Part) {
   const nrm = (i: number) => { const [ax, ay] = pts[i], [bx, by] = pts[i + 1], L = Math.hypot(bx - ax, by - ay); return [-(by - ay) / L, (bx - ax) / L]; };
   const out = (i: number) => { const a = nrm(Math.max(0, i - 1)), b = nrm(Math.min(pts.length - 2, i)), m = [a[0] + b[0], a[1] + b[1]], L = Math.hypot(m[0], m[1]) || 1;
     return [pts[i][0] + m[0] / L * 4, pts[i][1] + m[1] / L * 4]; };
+  landfall(pts.map((_, i) => out(i)));
   for (let i = 1; i < pts.length; i++) {
     const [ax, ay] = pts[i - 1], [bx, by] = pts[i], [ox, oy] = out(i - 1), [qx, qy] = out(i);
     p.poly('body', [W(ax, ay, z), W(bx, by, z), W(qx, qy, SEA_Z - 0.2), W(ox, oy, SEA_Z - 0.2)]);

@@ -1,10 +1,12 @@
 // @ts-nocheck
 import { scene } from './shared';
 import { EAST, L1X, MILLBROOK, RAIL_EAST, l1Rise, landZ } from './land';
+import { SHORE_Y } from './shore';
+import { isleZ } from './isles';
 
 // ---- layout (skill coords: +x east, +y south toward the sea, +z up) ----
 // thing           | x              | y          | notes
-// world           | −60–1900       | −84–420    | slab z −4–0; hills on y −84 to −4, the sea from y 296 (surface z −0.6); the old town
+// world           | −60–2420       | −84–900    | slab z −4–0; hills on y −84 to −4, the sea from y 296 (surface z −0.6); the old town
 //                 |                |            | on x 0–440, woods to the west of it (x −60–0), a green belt x 440–520, Newhaven x 520–960,
 //                 |                |            | woods to x 1060, then the east country (land.ts): Harrow Ridge, Raven Gorge
 //                 |                |            | (x ≈ 1262–1282), the plateau of High Moor, a second ridge, Millbrook Vale x 1622–1900
@@ -34,7 +36,7 @@ import { EAST, L1X, MILLBROOK, RAIL_EAST, l1Rise, landZ } from './land';
 // Orchard Lane    | 358–440        | 4–117      | north from the roundabout (x 417–427), west along y 61–71 to a turning circle at (373,66);
 //                 |                |            | six houses on lots y 4–61 facing it, a playground y 71–92, a footway up from the shop zebra at x 407
 // Sunset Pier     | 308–352        | 279–317    | neck x 326–334 from the promenade, platform y 297–317: Ferris wheel, carousel, coaster (deck z 1.2)
-export const WORLD = { x0:-60, x1:EAST.x1, y0:-84, y1:420 };
+export const WORLD = { x0:-60, x1:EAST.x1, y0:-84, y1:960 };
 // the woods round both towns: a strip west of the old town, the green belt between the towns, a strip east of Newhaven
 // (on to the foot of Harrow Ridge, drawn with the east country)
 export const WOODS = { west:[-60, 0], belt:[440, 520], east:[960, 1000] };
@@ -165,5 +167,6 @@ export const DECKS = [[196, 202, 278.7, 313, 1.15, true], [326, 334, 278.7, 297.
   [597.5, 602.5, 278.7, 327, 1.15, true], [571, 629, 300.8, 303.2, 1.15, false], [571, 629, 310.8, 313.2, 1.15, false], [571, 629, 320.8, 323.2, 1.15, false]];
 export const zAt = (x, y) => {
   for (const [x0, x1, y0, y1, z, ramp] of DECKS) if (x > x0 && x < x1 && y > y0 && y < y1) return ramp ? Math.min(z, CURB + (y - y0) * 0.45) : z;
+  if (y > SHORE_Y - 12) { const z = isleZ(x, y); if (z !== undefined) return z; }
   return BLOCKS.some(([x0, x1, y0, y1]) => x > x0 && x < x1 && y > y0 && y < y1) ? CURB : x > EAST.x0 ? landZ(x, y) : 0;
 };

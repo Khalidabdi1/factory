@@ -86,7 +86,8 @@ const BLOCKS: Block[] = PORT.blocks.map(([x0, x1], b) => ({ kind:'block', id:`Bl
 }));
 
 // ---- the ship ----
-const ship: any = { kind:'ship', id:'NEWHAVEN STAR', groups:[], pick:[0, 0, 12], g:null, x:SH.x, y:SH.y, v:0, state:'away', next:0, t:0, calls:0, call:0,
+const OUT = new Path([[SH.x, SH.in], [1000, SH.in], [1000, WORLD.y1 + 200]], 78);
+const ship: any = { kind:'ship', id:'NEWHAVEN STAR', groups:[], pick:[0, 0, 12], g:null, x:SH.x, y:SH.y, h:0, s:0, v:0, state:'away', next:0, t:0, calls:0, call:0,
   bays:Array.from({ length:SH.bays }, () => Array.from({ length:ROWS_S }, () => [] as Cbox[])), kept:new Set<Cbox>(), moves:0, from:'', to:'',
   title() { return this.id.split(' ').map((w: string) => w[0] + w.slice(1).toLowerCase()).join(' '); },
   count() { return this.bays.flat().reduce((s: number, q: Cbox[]) => s + q.length, 0); },
@@ -110,6 +111,8 @@ const ship: any = { kind:'ship', id:'NEWHAVEN STAR', groups:[], pick:[0, 0, 12],
   // where a slot is in the town (at the berth)
   slot(k: number, r: number, t: number) { return [this.x + sBayX(k), this.y + sRowY(r), SHIP.hatch + t * H]; },
   resolve(pt: THREE.Vector3) {
+    // (under way she may be turned: the point is taken back to how she lies at the berth)
+    if (this.h) { const c = Math.cos(this.h), s = Math.sin(this.h), dx = pt.x - this.x, dy = pt.z - this.y; pt = pt.clone(); pt.x = this.x + dx * c + dy * s; pt.z = this.y - dx * s + dy * c; }
     let best: any = null, bd = 4;
     this.bays.forEach((bay: Cbox[][], k: number) => bay.forEach((q: Cbox[], r: number) => q.forEach((c, t) => { const [x, y, z] = this.slot(k, r, t);
       const d = Math.hypot(x - pt.x, y - pt.z, z + H / 2 - pt.y) / (Math.abs(x - pt.x) < BOX.L / 2 ? 3 : 1); if (d < bd) { bd = d; best = c; } })));
@@ -124,16 +127,17 @@ const ship: any = { kind:'ship', id:'NEWHAVEN STAR', groups:[], pick:[0, 0, 12],
       case 'berthing': { this.y = step(this.y, SH.y, 0.7, dt); this.v = 0;
         if (Math.abs(this.y - SH.y) < 0.02) { this.y = SH.y; this.state = 'working'; this.t = 0; this.ropes.visible = true; this.moves = 0; for (const c of PORT_CRANES) c.start(); } break; }
       case 'working': if (PORT_CRANES.every(c => c.mode === 'done') && TRACTORS.every(t => !t.box) && YARD.every(y => !y.box)) { this.state = 'unberthing'; this.t = 0; this.ropes.visible = false; } break;
-      case 'unberthing': if (PORT_CRANES.every(c => c.boomK >= 1)) { this.y = step(this.y, SH.in, 0.7, dt); if (Math.abs(this.y - SH.in) < 0.05) { this.y = SH.in; this.state = 'out'; this.v = 0; } } break;
-      case 'out': this.v = Math.min(8.5, this.v + 0.08 * dt); this.x += this.v * dt;
-        if (this.x - SH.half > WORLD.x1 + 30) { this.state = 'away'; this.next = sim.t + rand(50, 80); this.g.visible = false; hooks.forget(this); } break;
+      case 'unberthing': if (PORT_CRANES.every(c => c.boomK >= 1)) { this.y = step(this.y, SH.in, 0.7, dt); if (Math.abs(this.y - SH.in) < 0.05) { this.y = SH.in; this.state = 'out'; this.v = 0; this.s = 0; } } break;
+      // away east past the breakwater's end, then south between the islands and out to sea
+      case 'out': { this.v = Math.min(8.5, this.v + 0.08 * dt); this.s += this.v * dt; const a = OUT.at(this.s); this.x = a.x; this.y = a.y; this.h = a.h;
+        if (this.y - SH.half > WORLD.y1 + 30) { this.h = 0; this.state = 'away'; this.next = sim.t + rand(50, 80); this.g.visible = false; hooks.forget(this); } break; }
     }
     // a box someone picks out of her stacks stays its own model while they look at it
     let n = 0;
     this.bays.forEach((bay: Cbox[][], k: number) => bay.forEach((q: Cbox[], r: number) => q.forEach((c, t) => { if (hooks.isSelected(c) && !this.kept.has(c)) { this.kept.add(c); const g = c.own(); this.cargo.add(g); pose(g, sBayX(k), sRowY(r), 0, SHIP.hatch + t * H); n++; } })));
     for (const c of [...this.kept]) if (!hooks.isSelected(c)) { this.kept.delete(c); if (c.where?.at === 'ship') c.drop(); n++; }
     if (n) this.draw();
-    pose(this.g, this.x, this.y, 0, 0);
+    pose(this.g, this.x, this.y, this.h, 0);
   },
   status() {
     return { away:`next ship due ${clock(this.next)}`, in:`coming in from ${this.from} · ${Math.round(this.v * 1.94)} kn`, berthing:'the tugs are pushing her alongside',
@@ -146,7 +150,7 @@ const ship: any = { kind:'ship', id:'NEWHAVEN STAR', groups:[], pick:[0, 0, 12],
   },
   readout() { return `${this.title()} · ${this.status()}`.toLowerCase(); },
   route() { if (this.state === 'in') return { pts:[[this.x + SH.half, this.y], [SH.x + SH.half, SH.in], [SH.x + SH.half, SH.y]], next:[SH.x, SH.y], stop:'berth 1' };
-    if (this.state === 'out') return { pts:[[this.x + SH.half, this.y], [WORLD.x1 + 40, this.y]], next:null, stop:this.to }; return null; },
+    if (this.state === 'out') return { path:OUT, s:this.s + SH.half, closed:false, next:null, stop:this.to }; return null; },
 };
 
 // ---- the tugs ----

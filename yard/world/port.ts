@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { FRONT, SIDE, TOP, W } from '../kernel/iso';
+import { lampLight } from '../kernel/light';
 import { Part } from '../kernel/part';
 import { rand } from '../kernel/math';
 import { CURB, PORT, SEA_Z } from '../layout';
+import { landfall, rectPoly } from '../shore';
 import { BOX, boxInto } from '../models/port';
 import { beam } from '../models/works';
 import { cityLamp, datePalm } from './newhaven';
@@ -20,10 +22,10 @@ export const LIGHTS: number[][] = [];   // the breakwater's lights and the buoys
 export function buildPortGround() {
   const p = new Part(), G = TOP(0, 0, PZ + 0.01);
   // the deck: its wall down to the sea, its capping beam, its paving (concrete apron, asphalt yard)
-  p.box(X0, Y0, SEA_Z - 3, X1 - X0, Y1 - Y0, PZ - SEA_Z + 3, 'n');
+  p.box(X0, Y0, SEA_Z - 3, X1 - X0, Y1 - Y0, PZ - SEA_Z + 3, 'n'); landfall(rectPoly(X0, X1 + 5, Y0, Y1));
   p.fill2(G, X0, Y0 + 2, X1 - X0, RL - 2 - Y0 - 2, 'road', 0.003);
   // the apron under the cranes: concrete by day, floodlit from the masts and the cranes after dark
-  p.fill2(G, X0 + 2, RL + 0.6, X1 - X0 - 4, RW - RL - 1.2, 'lamp', 0.002);
+  p.fill2(G, X0 + 2, RL + 0.6, X1 - X0 - 4, RW - RL - 1.2, 'deck', 0.002);
   p.box(X0, Y1 - 0.8, PZ, X1 - X0, 0.8, 0.35, 'n');
   for (let x = X0 + 16; x < X1; x += 16) p.draw(FRONT(X0, Y1 + 0.01, PZ), [x - X0, 0.3, x - X0, PZ - SEA_Z - 0.2], 'line', 0.01);
   // fenders on the wall, a cell behind each panel; bollards on the cope between them
@@ -58,6 +60,7 @@ export function buildPortGround() {
   for (const x of [682, 741, 800, 859, 918]) {
     p.cylZ(x, 316, PZ, 0.45, 32, 8, 'n').box(x - 1.8, 316 - 1.8, PZ + 32, 3.6, 3.6, 0.5, 'n');
     for (const [dx, dy] of [[-1.5, -1.5], [0.7, -1.5], [-1.5, 0.7], [0.7, 0.7]]) p.box(x + dx, 316 + dy, PZ + 31.4, 0.8, 0.8, 0.6, 'l');
+    lampLight(x, 316, PZ + 31.5, 27);
     for (let z = PZ + 1; z < PZ + 31; z += 1.2) p.seg('detail', W(x + 0.46, 316 - 0.3, z), W(x + 0.46, 316 + 0.3, z));
   }
   // the reefer racks at the west end: two bays of boxes on their ends, steel stairs and walkways up the racks, the
@@ -118,6 +121,7 @@ export function buildPortGround() {
   for (const [a, b] of [[X0 + 1, PORT.ramp[0] - 1], [PORT.ramp[1] + 1, X1]]) for (const z of [PZ + 1.2, PZ + 2.4]) p.seg('line', W(a, Y0 + 0.6, z), W(b, Y0 + 0.6, z));
   // the breakwater: a mound of rock, its crest wall, a light tower at each head
   const [bx0, bx1, by0, by1] = PORT.breakwater, bm = (by0 + by1) / 2;
+  landfall(rectPoly(bx0 - 4, bx1 + 4, by0 - 3, by1 + 3));
   p.extrude([[bx0, by0 - 3, SEA_Z - 0.4], [bx0, by0, 2.2], [bx0, by1, 2.2], [bx0, by1 + 3, SEA_Z - 0.4]], [bx1 - bx0, 0, 0], 'n');
   p.box(bx0, bm - 0.6, 2.2, bx1 - bx0, 1.2, 1.4, 'n');
   for (let i = 0; i < 420; i++) { const x = rand(bx0, bx1), u = rand(0, 1), y = by1 + 3 * u, z = 2.2 + (SEA_Z - 0.4 - 2.2) * u, s = rand(0.4, 0.9);

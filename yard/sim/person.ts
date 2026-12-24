@@ -4,7 +4,7 @@ import { pose } from '../kernel/part';
 import { clamp, wrap } from '../kernel/math';
 import { onRoad, zAt } from '../layout';
 import { PROTO, sim } from './core';
-import { HIP_H, lookOf } from '../models/people';
+import { HIP_H, dress, lookOf } from '../models/people';
 import { crossClear } from './roads';
 
 // ---- people ----
@@ -17,11 +17,11 @@ export class Person {
     Object.assign(this, { kind:'person', isPerson:true, h:0, v:0, speed:1.5, steps:[], phase:0, label:'', carrying:null, done:0, t0:sim.t }, o);
     // the same name always gets the same clothes and height
     const { variant, scale } = lookOf(this.look, this.id); this.scale = scale;
-    this.group = PROTO.person[this.look][variant].clone(); this.group.scale.setScalar(scale);
+    this.group = dress(PROTO.person[this.look][variant].clone(), this.id); this.group.scale.setScalar(scale);
     [this.legs, this.arms] = [['legL', 'legR'], ['armL', 'armR']].map(ns => ns.map(n => this.group.getObjectByName(n)));
     this.sitLegs = this.group.getObjectByName('sitLegs'); this.umbrella = this.group.getObjectByName('umbrella');
     this.box = this.group.getObjectByName('carry'); this.box.visible = false; this.gun = this.group.getObjectByName('gun'); this.group.userData.entity = this; this.groups = [this.group]; this.pick = [0, 0, 1.25];
-    this.lite = PROTO.personLite[this.look][variant].clone(); this.lite.scale.setScalar(scale); this.lite.userData.entity = this; this.groups.push(this.lite); scene.add(this.lite);
+    this.lite = dress(PROTO.personLite[this.look][variant].clone(), this.id); this.lite.scale.setScalar(scale); this.lite.userData.entity = this; this.groups.push(this.lite); scene.add(this.lite);
     if (this.dog) { this.dogG = PROTO.dog.clone(); this.dogG.userData.entity = this; this.groups.push(this.dogG); scene.add(this.dogG); }
     scene.add(this.group); sim.people.push(this); this.place();
   }

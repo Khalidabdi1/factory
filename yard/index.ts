@@ -46,6 +46,17 @@ import { buildStarbaseSys } from './sim/starbase';
 import { buildWindmillSys } from './sim/windmill';
 import { buildCircuitSys } from './sim/f1';
 import { buildJoustSys } from './sim/joust';
+import { buildRomeSys } from './sim/rome';
+import { buildGizaSys } from './sim/giza';
+import { buildCastleSys } from './sim/castle';
+import { buildAcropolisSys } from './sim/acropolis';
+import { buildStadiumSys } from './sim/stadium';
+import { buildEmberSys } from './sim/ember';
+import { buildAirportSys } from './sim/airport';
+import { buildHalcyonSys } from './sim/halcyon';
+import { buildRosesSys } from './sim/roses';
+import { bakeLight } from './kernel/light';
+import { buildHeadlights } from './world/headlights';
 import { initView } from './view';
 
 applyTheme();
@@ -225,7 +236,7 @@ for (const [k, si] of [[0, 1], [1, 3], [2, 4], [3, 9], [4, 12], [5, 6]]) { const
 for (let i = 0; i < 16; i++) { const s = SHELF[(i * 7) % SHELF.length]; s.sku = SKUS[i % 3].name; s.mesh.visible = true; }
 for (let i = 0; i < 4; i++) shop.stock.push(SKUS[i % 3].name);
 shop.drawStock();
-// town traffic, the police, the boats, the waves
+// town traffic, the police, the boats
 for (const L of LOOPS) for (let k = 0; k < L.n; k++) new Car({ role:'local', loop:L, path:L.path, yields:L.ys, s:(k + rng() * 0.4) * L.path.length / L.n, vmax:rand(9, 12) });
 incident.cars = [new PoliceCar('POL-1', 229), new PoliceCar('POL-2', 239)];
 const courier = new Courier();
@@ -236,9 +247,7 @@ const fishingSys = buildFishing();
 PROTO.sail = buildSailboat(); PROTO.motor = buildMotorboat();
 new Boat({ id:'Gull', sail:true, skipper:'E. Lund', moor:[190.5, 300], proto:PROTO.sail, speed:2.6, path:new Path([[200, 320], [370, 320], [370, 326], [40, 326], [40, 320], [200, 320]], 2.8, true) });   // south of Sunset Pier
 new Boat({ id:'Marlin', skipper:'R. Lopes', moor:[190.5, 308.5], proto:PROTO.motor, speed:6.5, s:300, path:new Path([[220, 334.5], [30, 334.5], [30, 329], [420, 329], [420, 334.5], [220, 334.5]], 2.8, true) });
-const waves = [0, 1].map(() => { const p = new Part();
-  for (let i = 0; i < 80; i++) { const x = rand(-10, 450), y = rand(299, 335), l = rand(1.5, 3.6); p.seg('detail', W(x, y, SEA_Z + 0.03), W(x + l, y, SEA_Z + 0.03)); }
-  const g = p.build('waves'); scene.add(g); return g; });
+for (let i = 0; i < 160; i++) { rand(-10, 450); rand(299, 335); rand(1.5, 3.6); }   // the sea draws its own waves now; the random numbers the old ones took are still spent, so the town stays the same
 // Riverside Fire Station, ENG-1 and its watch, on the old shop site
 const fireSys = buildFireService();
 // Car Works on its terrace in the hills, its line full and some cars already on the lot
@@ -275,6 +284,11 @@ const millSys = buildWindmillSys();
 const f1Sys = buildCircuitSys();
 // the tiltyard on the common east of the Plough, and the day's jousting
 const joustSys = buildJoustSys();
+// the islands south of the coast
+const isles: any[] = [buildRomeSys(), buildGizaSys(), buildCastleSys(), buildAcropolisSys(), buildStadiumSys(), buildEmberSys(), buildRosesSys(), buildHalcyonSys(), buildAirportSys()];
+// every lamp is standing: bake what they light, and hang the headlights' beams
+bakeLight(WORLD);
+const headlights = buildHeadlights(); scene.add(headlights.mesh);
 applyTheme();
 
 const lightG = factoryG.getObjectByName('light'), fans = factoryG.children.filter(o => o.name === 'fan');
@@ -296,18 +310,17 @@ sim.step = dt => {
   sim.peds = sim.people.filter(p => onRoad(p.x, p.y));
   for (const p of sim.pallets) p.update(dt);
   for (const b of BOATS) b.update(dt);
-  gate.update(dt); whGate.update(dt); incident.update(dt); fireSys.update(dt); worksSys.update(dt); trainSys.update(dt); newhavenSys.update(dt); metroSys.update(dt); motorsSys.update(dt); portSys.update(dt); eastSys.update(dt); villageSys.update(dt); obsSys.update(dt); sbSys.update(dt); millSys.update(dt); f1Sys.update(dt); joustSys.update(dt);
+  gate.update(dt); whGate.update(dt); incident.update(dt); fireSys.update(dt); worksSys.update(dt); trainSys.update(dt); newhavenSys.update(dt); metroSys.update(dt); motorsSys.update(dt); portSys.update(dt); eastSys.update(dt); villageSys.update(dt); obsSys.update(dt); sbSys.update(dt); millSys.update(dt); f1Sys.update(dt); joustSys.update(dt); for (const s of isles) s.update(dt);
   for (const b of BAYS) glow(b.lamp, sim.trucks.some(t => t.bay === b && t.at?.name === 'bay'));
   for (const d of DOCKS) glow(d.lamp, sim.trucks.some(t => t.dock === d && t.at?.name === 'dock'));
   glow(lightG, sim.t % 1.6 < 0.18);
   glow(bankAlarm, bank.alarm && sim.t % 0.5 < 0.25);
   for (const f of fans) f.rotation.y += dt * 5;
   lighthouse.beam.visible = night() > 0.15 || weather.fog() > 0.3; lighthouse.beam.rotation.y -= dt * 0.9;
-  waves.forEach((g, k) => { g.position.x = Math.sin(sim.t * 0.21 + k * 2) * 3; g.position.z = Math.cos(sim.t * 0.17 + k) * 0.8; });
   const h = hourAt(sim.t), ah = (h % 12) / 12 * Math.PI * 2, am = (h % 1) * Math.PI * 2;
   hands[0].rotation.z = -ah; hands[1].rotation.z = -am; hands[2].rotation.x = -ah; hands[3].rotation.x = -am;
 };
 for (let t = 0; t < WARMUP; t += STEP) sim.step(STEP);
 resetStats();
 
-initView({ courier, fairSys, fishingSys, fireSys, worksSys, trainSys, newhavenSys, metroSys, brtSys, motorsSys, portSys, eastSys, villageSys, obsSys, sbSys, millSys, f1Sys, joustSys, renderer, whG, shopG, factory, warehouse, gate, cafe, townHall, lighthouse, range, flats, homes });
+initView({ courier, fairSys, fishingSys, fireSys, worksSys, trainSys, newhavenSys, metroSys, brtSys, motorsSys, portSys, eastSys, villageSys, obsSys, sbSys, millSys, f1Sys, joustSys, isles, headlights, renderer, whG, shopG, factory, warehouse, gate, cafe, townHall, lighthouse, range, flats, homes });

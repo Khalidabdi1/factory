@@ -1,38 +1,41 @@
 // @ts-nocheck
 import * as THREE from 'three';
 import { FRONT, TOP, W } from '../kernel/iso';
+import { lampLight } from '../kernel/light';
 import { Part, v3 } from '../kernel/part';
 import { rand } from '../kernel/math';
+import { landfall, rectPoly } from '../shore';
 import { AV, BAYS, BLOCKS, CURB, DOCKS, RAB, SEA_Z, STAGE, WORLD, ZEBRA_X } from '../layout';
+import { painted } from '../kernel/paint';
 import { buildOrchard, orchardClear } from './orchard';
 
 // ---- static scene ----
 export const crown = new THREE.IcosahedronGeometry(1, 0), cone = new THREE.ConeGeometry(1, 1, 7), roof4 = new THREE.ConeGeometry(1, 1, 4);
 export const yaw = a => new THREE.Quaternion().setFromAxisAngle(v3(0, 1, 0), a);
 export function tree(p, x, y, s = 1, z = 0) {
-  p.box(x - 0.22 * s, y - 0.22 * s, z, 0.44 * s, 0.44 * s, 2.2 * s);
+  painted('trunk', () => p.box(x - 0.22 * s, y - 0.22 * s, z, 0.44 * s, 0.44 * s, 2.2 * s));
   p.geo(crown, new THREE.Matrix4().compose(W(x, y, z + 2.2 * s + 1.7 * s), yaw(rand(0, 3)), v3(2 * s, 2.2 * s, 2 * s)));
 }
 export function pine(p, x, y, s = 1, z = 0) {
-  p.box(x - 0.15 * s, y - 0.15 * s, z, 0.3 * s, 0.3 * s, 1.2 * s);
+  painted('trunk', () => p.box(x - 0.15 * s, y - 0.15 * s, z, 0.3 * s, 0.3 * s, 1.2 * s));
   p.geo(cone, new THREE.Matrix4().compose(W(x, y, z + 3.2 * s), yaw(rand(0, 3)), v3(1.5 * s, 4.4 * s, 1.5 * s)));
 }
 // a palm: a leaning trunk and hairline fronds
 export function palm(p, x, y, s = 1, z = 0) {
   const lean = rand(-0.6, 0.6), top = W(x + lean * s, y + lean * 0.4 * s, z + 5.4 * s);
-  p.geo(new THREE.CylinderGeometry(0.14, 0.22, 5.4 * s, 6), new THREE.Matrix4().compose(W(x + lean * s / 2, y + lean * 0.2 * s, z + 2.7 * s),
-    new THREE.Quaternion().setFromEuler(new THREE.Euler(lean * 0.04, 0, -lean * 0.18 / s)), v3(1, 1, 1)));
+  painted('trunk', () => p.geo(new THREE.CylinderGeometry(0.14, 0.22, 5.4 * s, 6), new THREE.Matrix4().compose(W(x + lean * s / 2, y + lean * 0.2 * s, z + 2.7 * s),
+    new THREE.Quaternion().setFromEuler(new THREE.Euler(lean * 0.04, 0, -lean * 0.18 / s)), v3(1, 1, 1))));
   const a0 = rand(0, 1);
   for (let i = 0; i < 7; i++) { const a = a0 + i / 7 * Math.PI * 2, c = Math.cos(a), d = Math.sin(a);
     const m = top.clone().add(v3(c * 1.5 * s, 0.35 * s, d * 1.5 * s)), e = top.clone().add(v3(c * 2.7 * s, -0.9 * s, d * 2.7 * s));
-    p.seg('line', top, m).seg('line', m, e); }
+    p.seg('frond', top, m).seg('frond', m, e); }
   p.geo(crown, new THREE.Matrix4().compose(top, yaw(a0), v3(0.38 * s, 0.32 * s, 0.38 * s)));
 }
 export function lampPost(p, x, y, ax, ay, z = CURB) {
   p.box(x - 0.08, y - 0.08, z, 0.16, 0.16, 4.4);
   const hx = x + ax * 1.1, hy = y + ay * 1.1;
   p.seg('line', W(x, y, z + 4.3), W(hx, hy, z + 4.3));
-  p.box(hx - 0.3, hy - 0.18, z + 4.05, 0.6, 0.36, 0.18, 'l');
+  p.box(hx - 0.3, hy - 0.18, z + 4.05, 0.6, 0.36, 0.18, 'l'); lampLight(hx, hy, z + 4.1, 6.4);
 }
 // a bench facing n, s, e or w: seat, backrest on the far side, two legs
 // Mill Park's benches; walkers who stop in the park sit on them
@@ -206,6 +209,7 @@ function buildCoast(p, G) {
   for (const x of [196.1, 201.9]) { p.seg('line', W(x, 279, 2.05), W(x, 313, 2.05)); for (let y = 279; y <= 313; y += 3.4) p.seg('line', W(x, y, 1.15), W(x, y, 2.05)); }
   lampPost(p, 201.3, 312.4, -1, 0, 1.15);
   // breakwater rocks
+  landfall(rectPoly(400.4, 403.6, 290, 312));
   for (let y = 294; y < 311; y += 1.6) p.geo(crown, new THREE.Matrix4().compose(W(402 + rand(-0.8, 0.8), y, SEA_Z + 0.2), yaw(rand(0, 3)), v3(rand(1.4, 2), rand(0.9, 1.4), rand(1.4, 2))));
 }
 

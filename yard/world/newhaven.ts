@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { FRONT, TOP, W } from '../kernel/iso';
+import { lampLight } from '../kernel/light';
 import { Part, v3 } from '../kernel/part';
 import { rand } from '../kernel/math';
 import { BRT_STOPS, CITY, CURB, MARINA, SEA_Z } from '../layout';
+import { landfall, rectPoly } from '../shore';
 import { crown, lampPost, palm, tree, yaw } from './ground';
 
 // Newhaven's streets: the asphalt and its paint, the kerbs' furniture (lamps, palms, parked cars), the boulevard with its
@@ -33,7 +35,7 @@ export function cityLamp(p: Part, x: number, y: number, double = false, ax = 0, 
   const [hw, hd] = ax ? [0.9, 0.4] : [0.4, 0.9];
   for (const s of double ? [1, -1] : [1]) {
     const hx = x + ax * 1.8 * s, hy = y + ay * 1.8 * s;
-    p.seg('line', W(x, y, z + 7.0), W(hx, hy, z + 7.25)).box(hx - hw / 2, hy - hd / 2, z + 7.05, hw, hd, 0.16, 'l');
+    p.seg('line', W(x, y, z + 7.0), W(hx, hy, z + 7.25)).box(hx - hw / 2, hy - hd / 2, z + 7.05, hw, hd, 0.16, 'l'); lampLight(hx, hy, z + 7.1, 8.6);
   }
 }
 // a tall palm: straighter and taller than the seafront's, a heavier crown of fronds
@@ -42,7 +44,7 @@ export function datePalm(p: Part, x: number, y: number, s = 1, z = CURB, a0 = ra
   p.geo(new THREE.CylinderGeometry(0.2, 0.3, 7.2 * s, 7), new THREE.Matrix4().compose(W(x, y, z + 3.6 * s), new THREE.Quaternion(), v3(1, 1, 1)));
   for (let i = 0; i < 9; i++) { const a = a0 + i / 9 * Math.PI * 2, c = Math.cos(a), d = Math.sin(a), up = i % 2 ? 0.5 : 0.2;
     const m = top.clone().add(v3(c * 1.6 * s, up * s, d * 1.6 * s)), e = top.clone().add(v3(c * 3.0 * s, (up - 1.2) * s, d * 3.0 * s));
-    p.seg('line', top, m).seg('line', m, e); }
+    p.seg('frond', top, m).seg('frond', m, e); }
   p.geo(crown, new THREE.Matrix4().compose(top, yaw(a0), v3(0.5 * s, 0.45 * s, 0.5 * s)));
 }
 // a car parked at the kerb, drawn into the street's part, along x or along y
@@ -149,6 +151,7 @@ function buildMarina(p: Part) {
   // the mole: rocks round the basin's south and east sides, a light at its end
   for (let x = 562; x < 640; x += 1.7) p.geo(crown, new THREE.Matrix4().compose(W(x + rand(-0.5, 0.5), M.mole, SEA_Z + 0.2), yaw(rand(0, 3)), v3(rand(1.3, 1.9), rand(0.8, 1.3), rand(1.3, 1.9))));
   for (let y = 298; y < M.mole; y += 1.7) p.geo(crown, new THREE.Matrix4().compose(W(639 + rand(-0.5, 0.5), y, SEA_Z + 0.2), yaw(rand(0, 3)), v3(rand(1.3, 1.9), rand(0.8, 1.3), rand(1.3, 1.9))));
+  landfall(rectPoly(561, 640, M.mole - 1, M.mole + 1)); landfall(rectPoly(638, 640, 290, M.mole));
   p.cylZ(562, M.mole, SEA_Z, 1.1, 2.6, 10).cylZ(562, M.mole, SEA_Z + 2.6, 0.75, 1.6, 10, 'k').box(561.6, M.mole - 0.4, SEA_Z + 4.2, 0.8, 0.8, 0.5, 'l');
   // the harbour master's hut at the head of the jetty, and the marina's name on the promenade's edge
   p.box(603.2, 276.4, CURB, 4.2, 2.4, 2.8).box(602.9, 276.1, CURB + 2.8, 4.8, 3.0, 0.2, 'k');

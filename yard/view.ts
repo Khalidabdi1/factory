@@ -3,9 +3,12 @@ import * as THREE from 'three';
 import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { COLOUR, runWash, setColour, skyAt, skyOf } from './kernel/paint';
 import { $, DEBUG, REDUCED, canvas, hooks, noop, scene, sky, stage } from './shared';
 import { W } from './kernel/iso';
-import { LINE, applyTheme, shade } from './theme';
+import { LINE, SHADE, applyTheme, shade } from './theme';
+import { Shadows, U, sunAt } from './kernel/light';
+import { roadVehicles } from './sim/roads';
 import { pose, setTextFar, v3 } from './kernel/part';
 import { clamp } from './kernel/math';
 import { Path } from './kernel/path';
@@ -23,7 +26,7 @@ import { buildFog, buildRain } from './world/weatherfx';
 import { orders, placeOrder } from './sim/courier';
 import { EDGES, kerbStop, locate, trip } from './sim/roadnet';
 
-export function initView({ courier, fairSys, fishingSys, fireSys, worksSys, trainSys, newhavenSys, metroSys, brtSys, motorsSys, portSys, eastSys, villageSys, obsSys, sbSys, millSys, f1Sys, joustSys, renderer, whG, shopG, factory, warehouse, gate, cafe, townHall, lighthouse, range, flats, homes }) {
+export function initView({ courier, fairSys, fishingSys, fireSys, worksSys, trainSys, newhavenSys, metroSys, brtSys, motorsSys, portSys, eastSys, villageSys, obsSys, sbSys, millSys, f1Sys, joustSys, isles, headlights, renderer, whG, shopG, factory, warehouse, gate, cafe, townHall, lighthouse, range, flats, homes }) {
 let selected = null, hovered = null;
 // ---- camera & controls ----
 // (stood well back, so that a rocket three kilometres up is still in front of it)
@@ -34,12 +37,13 @@ const controls = new OrbitControls(camera, canvas);
 Object.assign(controls, { enableRotate:false, screenSpacePanning:true, zoomToCursor:true, enableDamping:!REDUCED, dampingFactor:0.12 });
 controls.mouseButtons = { LEFT:THREE.MOUSE.PAN, MIDDLE:THREE.MOUSE.DOLLY, RIGHT:THREE.MOUSE.PAN };
 controls.touches = { ONE:THREE.TOUCH.PAN, TWO:THREE.TOUCH.DOLLY_PAN };
-controls.target.copy(CENTER);
+controls.target.copy(CENTER); controls.update();   // (they set out looking at the origin: everything below measures by where the camera looks)
 controls.listenToKeyEvents(window);
 // the places the caption links jump to: [x0, x1, y0, y1]
 const WB = [WORLD.x0, WORLD.x1, WORLD.y0, WORLD.y1];
 const VIEWS = [[0, 200, 0, 150], [204, 360, 0, 150], [352, 440, 212, 298], [53, 300, 138, 262], [0, 440, 255, 336], [206, 410, -58, 2], [520, 960, 0, 270], [566, 760, 120, 284], [448, 676, -56, 6], [640, 966, 276, 420],
-  [1040, 1640, -40, 250], [1612, 1850, -20, 236], [1348, 1500, 0, 90, 30, 66], [1300, 1880, 286, 406, 0, 60], [1936, 2340, 0, 172, 0, 8]];
+  [1040, 1640, -40, 250], [1612, 1850, -20, 236], [1348, 1500, 0, 90, 30, 66], [1300, 1880, 286, 406, 0, 60], [1936, 2340, 0, 172, 0, 8],
+  [1046, 1300, 480, 800, 0, 44], [1372, 1756, 490, 790, 0, 60], [1962, 2104, 300, 424, 0, 26], [2156, 2388, 330, 462, 0, 40], [1050, 1218, 300, 430, 0, 30], [1890, 2340, 580, 868, 0, 130], [770, 950, 500, 780, 0, 20], [-20, 660, 440, 745, 0, 190], [150, 640, 780, 945, 0, 30]];
 // fitZoom frames the whole plate; baseZoom frames the two towns (the plate as it was before the east country), and the
 // closest zoom and the debug look() go by it
 let fitZoom = 1, baseZoom = 1, HOME = CENTER.clone(), goal = null, follow = false, sized = false;
@@ -56,9 +60,9 @@ function resize() {
   const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return;
   renderer.setSize(w, h, false);
   Object.assign(camera, { left:-w / 2, right:w / 2, top:h / 2, bottom:-h / 2 });
-  const f = frame(w, h, WB, [-4, 50]); fitZoom = f.zoom; HOME = f.target; baseZoom = frame(w, h, [WORLD.x0, 1000, WORLD.y0, WORLD.y1], [-4, 50]).zoom;
+  const f = frame(w, h, WB, [-34, 60]), home = sized && w >= 600 && !goal && Math.abs(camera.zoom - fitZoom) < 1e-6; fitZoom = f.zoom;   // (whoever has not moved from the whole map keeps the whole map) HOME = f.target; baseZoom = frame(w, h, [WORLD.x0, 1000, WORLD.y0, WORLD.y1], [-4, 50]).zoom;
   controls.minZoom = fitZoom * 0.6; controls.maxZoom = baseZoom * 36;
-  if (!sized) { sized = true; const v = w < 600 ? frame(w, h, VIEWS[0]) : f; camera.zoom = v.zoom; moveTarget(v.target); }
+  if (!sized) { sized = true; const v = w < 600 ? frame(w, h, VIEWS[0]) : f; camera.zoom = v.zoom; moveTarget(v.target); } else if (home) { camera.zoom = f.zoom; moveTarget(f.target); }
   camera.zoom = clamp(camera.zoom, controls.minZoom, controls.maxZoom); camera.updateProjectionMatrix();
   for (const m of Object.values(LINE)) m.resolution.set(w, h);
 }
@@ -72,15 +76,21 @@ canvas.addEventListener('wheel', () => { goal = null; }, { passive:true });
 function zoomBy(k) { goal = { zoom:clamp((goal?.zoom ?? camera.zoom) * k, controls.minZoom, controls.maxZoom), target:goal?.target }; }
 function resetView() { setFollow(false); goal = { zoom:fitZoom, target:HOME.clone() }; }
 function goView(i) { setFollow(false); goal = frame(stage.clientWidth, stage.clientHeight, VIEWS[i]); }
-const siteButtons = [...document.querySelectorAll('.sites button')];
-siteButtons.forEach((b, i) => { b.onclick = () => goView(i); });
+const sites = $('sites'), sitesAll = $('sitesAll'), siteButtons = [...sites.querySelectorAll('button')]; let siteNow = -1;
+siteButtons.forEach(b => { b.onclick = () => goView(+b.dataset.view); });
+sitesAll.onchange = () => { if (sitesAll.value !== '') goView(+sitesAll.value); sitesAll.value = ''; canvas.focus({ preventScroll:true }); };
+// the strip shows four places: step along it four at a time, and keep the one the view is over in sight
+const stepSites = d => sites.scrollBy({ left:d * sites.clientWidth, behavior:'smooth' }), endSites = () => { $('sitesPrev').disabled = sites.scrollLeft < 4; $('sitesNext').disabled = sites.scrollLeft > sites.scrollWidth - sites.clientWidth - 4; };
+$('sitesPrev').onclick = () => stepSites(-1); $('sitesNext').onclick = () => stepSites(1); sites.addEventListener('scroll', endSites, { passive:true }); endSites();
+sites.addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { sites.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive:false });
 function markSite() {
   const t = controls.target, close = camera.zoom > fitZoom * 1.3;
   // of the places the view is over, the one it is centred on (a box is moved to where its height puts it on the ground)
   let i = -1, best = Infinity;
   if (close) VIEWS.forEach(([x0, x1, y0, y1, z0 = 0, z1 = 12], k) => { const m = (z0 + z1) / 2, d = Math.hypot((x0 + x1) / 2 - m - t.x, (y0 + y1) / 2 - m - t.z);
     if (t.x >= x0 - m && t.x <= x1 - m && t.z >= y0 - m && t.z <= y1 - m && d < best) { best = d; i = k; } });
-  siteButtons.forEach((b, k) => b.setAttribute('aria-current', k === i));
+  if (i === siteNow) return; siteNow = i;
+  siteButtons.forEach((b, k) => { const on = +b.dataset.view === i; b.setAttribute('aria-current', on); if (on) sites.scrollTo({ left:Math.floor(k / 4) * sites.clientWidth, behavior:'smooth' }); });
 }
 function skipTime() { shift.goal += 6; }
 
@@ -113,7 +123,7 @@ function select(ent) {
 }
 hooks.forget = forget;
 function forget(ent) { if (selected === ent) select(null); if (hovered === ent) hovered = null; }
-const STILL = ['factory', 'works', 'lot', 'gate', 'conveyor', 'warehouse', 'shop', 'bank', 'police', 'station', 'building', 'house', 'range', 'lighthouse', 'resident', 'pier', 'ride', 'brtstop', 'line', 'showroom', 'cartower', 'crossing', 'terminal', 'block', 'observatory', 'starbase', 'engine', 'windmill', 'circuit', 'pits', 'tiltyard'];
+const STILL = ['colosseum', 'isle', 'city', 'airport', 'battle', 'stadium', 'volcano', 'gondola', 'pyramid', 'trebuchet', 'drawbridge', 'factory', 'works', 'lot', 'gate', 'conveyor', 'warehouse', 'shop', 'bank', 'police', 'station', 'building', 'house', 'range', 'lighthouse', 'resident', 'pier', 'ride', 'brtstop', 'line', 'showroom', 'cartower', 'crossing', 'terminal', 'block', 'observatory', 'starbase', 'engine', 'windmill', 'circuit', 'pits', 'tiltyard'];
 const followable = ent => !!ent && !STILL.includes(ent.kind);
 function setFollow(on) { follow = on && followable(selected); $('cardFollow').setAttribute('aria-pressed', follow); }
 function refresh() {
@@ -184,7 +194,7 @@ function drawRoute() {
 // to show who is in) the first time they open.
 const PEEK = [[whG, warehouse], [shopG, shop], [bank.groups[0], bank], [fireSys.station.groups[0], fireSys.station], [worksSys.works.groups[0], worksSys.works], ...homes.map(h => [h.groups[0], h]),
   ...Object.values(metroSys.stations).map(s => [s.groups[0], s]), [motorsSys.groups[0], motorsSys], [obsSys.main.g, obsSys.main],
-  ...['factory', 'shop', 'bay1', 'bay2'].map(k => [sbSys.groups[k], sbSys.ents[k]]), [millSys.mill.groups[0], millSys.mill], [f1Sys.pits.groups[0], f1Sys.pits]];
+  ...['factory', 'shop', 'bay1', 'bay2'].map(k => [sbSys.groups[k], sbSys.ents[k]]), [millSys.mill.groups[0], millSys.mill], [f1Sys.pits.groups[0], f1Sys.pits], ...isles.flatMap(s => s.peeks ?? [])];
 hooks.inBuilding = (x, y) => PEEK.some(([g]) => { const b = g.userData.peek.box; return x > b[0] && x < b[1] && y > b[2] && y < b[3]; });
 // a shut building hides who is in it; a station only those up on its floors, not those in the street beneath it
 hooks.closedAt = (x, y, p) => { for (const [g] of PEEK) { const pk = g.userData.peek, b = pk.box;
@@ -217,11 +227,16 @@ canvas.addEventListener('pointermove', e => {
   if (e.pointerType === 'mouse' && !e.buttons) { pointer = [e.clientX, e.clientY]; hoverDirty = true; }
 });
 canvas.addEventListener('pointerleave', () => { pointer = null; hovered = null; canvas.classList.remove('over'); });
-const vehicles = () => [...sim.forklifts, ...sim.trucks, ...incident.vehicles(), courier, fireSys.engine, ...(trainSys.state === 'away' ? [] : [trainSys]), ...metroSys.trains, motorsSys.shuttle, ...portSys.vehicles()].sort((a, b) => a.id.localeCompare(b.id));
+const vehicles = () => [...sim.forklifts, ...sim.trucks, ...incident.vehicles(), courier, fireSys.engine, ...(trainSys.state === 'away' ? [] : [trainSys]), ...metroSys.trains, motorsSys.shuttle, ...portSys.vehicles(), ...isles.flatMap(s => s.vehicles?.() ?? [])].sort((a, b) => a.id.localeCompare(b.id));
 function cycle(d) { const v = vehicles(), i = v.indexOf(selected); if (v.length) select(v[i < 0 ? (d > 0 ? 0 : v.length - 1) : (i + d + v.length) % v.length]); }
 let paused = false;
 function togglePause() { paused = !paused; $('pause').setAttribute('aria-pressed', paused); $('pause').setAttribute('aria-label', paused ? 'Resume' : 'Pause');
   $('pause').innerHTML = paused ? '<svg viewBox="0 0 16 16"><path d="M5 3.5v9l7-4.5z"/></svg>' : '<svg viewBox="0 0 16 16"><path d="M5.5 3.5v9M10.5 3.5v9"/></svg>'; refresh(); }
+const skyNow = { s:0, t:0 };
+// colour spreads over the map from the middle of the view, or drains out of it the same way
+function toggleColour(on = !COLOUR.on, now = REDUCED) { setColour(on, controls.target, now); $('colour').setAttribute('aria-pressed', on); $('colour').setAttribute('aria-label', on ? 'Back to black and white' : 'Show in colour'); if (now) shade(night(), true); try { localStorage.setItem('factory-yard-colour', on ? '1' : ''); } catch { /* private window */ } }
+$('colour').onclick = () => toggleColour(); try { if (localStorage.getItem('factory-yard-colour')) toggleColour(true, true); } catch { /* private window */ }
+const toggleColour_ = () => toggleColour();
 function toggleTheme() {
   const cur = document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
   const next = cur === 'light' ? 'dark' : 'light';
@@ -257,11 +272,12 @@ window.addEventListener('keydown', e => {
   if (e.key.startsWith('Arrow')) { goal = null; setFollow(false); return; }
   const act = { Escape:() => select(null), f:() => setFollow(!follow), F:() => setFollow(!follow), ']':() => cycle(1), '[':() => cycle(-1), ' ':togglePause,
     '+':() => zoomBy(1.4), '=':() => zoomBy(1.4), '-':() => zoomBy(1 / 1.4), '_':() => zoomBy(1 / 1.4), '0':resetView, Home:resetView, t:toggleTheme, T:toggleTheme,
-    n:skipTime, N:skipTime, 1:() => goView(0), 2:() => goView(1), 3:() => goView(2), 4:() => goView(3), 5:() => goView(4), 6:() => goView(5), 7:() => goView(6), 8:() => goView(7), 9:() => goView(8), p:() => goView(9), P:() => goView(9), e:() => goView(10), E:() => goView(10), v:() => goView(11), V:() => goView(11), o:() => goView(12), O:() => goView(12), s:() => goView(13), S:() => goView(13), r:() => goView(14), R:() => goView(14) }[e.key];
+    n:skipTime, N:skipTime, 1:() => goView(0), 2:() => goView(1), 3:() => goView(2), 4:() => goView(3), 5:() => goView(4), 6:() => goView(5), 7:() => goView(6), 8:() => goView(7), 9:() => goView(8), p:() => goView(9), P:() => goView(9), e:() => goView(10), E:() => goView(10), v:() => goView(11), V:() => goView(11), o:() => goView(12), O:() => goView(12), s:() => goView(13), S:() => goView(13), r:() => goView(14), R:() => goView(14), c:() => goView(15), C:() => goView(15), y:() => goView(16), Y:() => goView(16), k:() => goView(17), K:() => goView(17), a:() => goView(18), A:() => goView(18), g:() => goView(19), G:() => goView(19), m:() => goView(20), M:() => goView(20), b:() => goView(21), B:() => goView(21), h:() => goView(22), H:() => goView(22), l:() => goView(23), L:() => goView(23), u:toggleColour_, U:toggleColour_ }[e.key];
   if (act) { act(); e.preventDefault(); }
 });
 
 // ---- loop ----
+const shadows = new Shadows();
 let last = performance.now(), acc = 0, cardT = 0;
 // one bad frame is logged (once per message) and skipped; it never stops the loop
 const reported = new Set();
@@ -275,7 +291,7 @@ function tick(now) {
   if (!paused) { acc += dt; while (acc >= STEP) { sim.step(STEP); acc -= STEP; } }
   if (shift.h < shift.goal) shift.h = Math.min(shift.goal, shift.h + dt * (REDUCED ? 60 : 5));
   // rain and fog dim the town a little (windows half-light), and are drawn round the view
-  shade(Math.max(night(), 0.32 * weather.rain() + 0.15 * weather.fog())); markNight(night());
+  const washing = runWash(dt, Math.hypot(camera.right, camera.top) / camera.zoom); shade(Math.max(night(), 0.32 * weather.rain() + 0.15 * weather.fog()), washing); markNight(night());
   rain.update(dt, controls.target, stage.clientWidth / camera.zoom, weather.rain()); fog.update(dt, sim.t, weather.fog()); phaseText();
   const k = REDUCED ? 1 : 1 - Math.exp(-dt * 6);
   // (followed where it is seen: its middle, slid down the view ray to the ground, so a rocket high up stays in view)
@@ -295,9 +311,10 @@ function tick(now) {
   // people's detail by how big they are on screen (zoom is screen px per metre): a lite figure under about 4 px a
   // metre, none at all under about 1.5
   const tiny = camera.zoom < 4.2, far = camera.zoom < 1.5;
-  if (tiny !== TINY || far !== FAR) { setTiny(tiny, far); setTextFar(far); motorsSys.detail(!tiny); portSys.detail(far); for (const p of sim.people) p.place(); for (const c of sim.cars) c.place(); for (const t of metroSys.trains) t.place(); for (const b of brtSys.buses) b.place(); for (const f of sim.forklifts) f.place(); villageSys.detail(); sbSys.detail(far); millSys.detail(); f1Sys.detail(); joustSys.detail();
+  if (tiny !== TINY || far !== FAR) { setTiny(tiny, far); setTextFar(far); motorsSys.detail(!tiny); portSys.detail(far); for (const p of sim.people) p.place(); for (const c of sim.cars) c.place(); for (const t of metroSys.trains) t.place(); for (const b of brtSys.buses) b.place(); for (const f of sim.forklifts) f.place(); villageSys.detail(); sbSys.detail(far); millSys.detail(); f1Sys.detail(); joustSys.detail(); for (const s of isles) s.detail?.();
     // a pallet a few pixels across is its load and nothing else: one draw call instead of four
     for (const pl of sim.pallets) for (const m of pl.group.children) if (m.userData.fill !== 'kob') m.visible = !far; }
+  for (const s of isles) s.frame?.();
   updatePeek();
   // a selection that has changed its model (a car off a tower's shared part) gets its highlight again
   if (selected && selected.groups?.[0] !== liveG) { liveG = selected.groups?.[0]; setLive(selected, true); }
@@ -313,7 +330,18 @@ function tick(now) {
   const sp = routeNext?.stop && screenAt(routeNext.p), sa = sp && anchorOf(selected);
   if (sp && sp[0] > 0 && sp[0] < stage.clientWidth && sp[1] > 30 && sp[1] < stage.clientHeight && Math.hypot(sp[0] - sa[0], sp[1] - sa[1]) > 70) placeAt($('tagStop'), sp, `next · ${routeNext.stop}`);
   else $('tagStop').hidden = true;
-  if (!lost) { renderer.info.autoReset = false; renderer.info.reset(); renderer.render(scene, camera);
+  if (!lost) { renderer.info.autoReset = false; renderer.info.reset();
+    // the sun (or the moon) and the shadows it throws; under cloud the shade softens to nothing
+    const sun = sunAt(hourAt(sim.t), U.uSun.value); U.uK.value = SHADE.now * sun * (1 - 0.85 * Math.max(weather.rain(), weather.fog())); U.uO.value.copy(controls.target);
+    U.uT.value = sim.t % 7200; skyAt(hourAt(sim.t));
+    // in colour the hairlines give way as the view draws back, or a wood seen from far off is all outline
+    const thin = COLOUR.share * clamp((3.2 - camera.zoom) / 2.4, 0, 1); for (const k in LINE) if (k !== 'live') { LINE[k].transparent = COLOUR.share > 0.02; LINE[k].opacity = 1 - COLOUR.share * (k === 'detail' || k === 'hair' ? 0.66 : 0.34) - 0.34 * thin; }
+    // and there is a sky behind it
+    if (COLOUR.share !== skyNow.s || Math.abs(sim.t - skyNow.t) > 0.5) { skyNow.s = COLOUR.share; skyNow.t = sim.t; const [a, b] = skyOf(hourAt(sim.t)), m = c => `color-mix(in srgb, ${c} ${Math.round(COLOUR.share * 100)}%, transparent)`; stage.style.backgroundImage = COLOUR.share ? `linear-gradient(${m(a)}, ${m(b)})` : ''; }
+    // and the lamps' pools and the headlights, as bright as the lamps themselves are by now
+    const lit = 1 - U.uLitK.value; U.uPool.value = 0.038 * lit; headlights.update(dt, roadVehicles(), lit, tiny);
+    shadows.update(dt, renderer, scene, camera, far ? 0.5 : tiny ? 0.12 : 0);
+    renderer.render(scene, camera);
     // the sky over it, in the same depth, with nothing cut off at the plate's edges
     if (sky.children.length) { const cp = renderer.clippingPlanes; renderer.clippingPlanes = []; renderer.autoClear = false; renderer.render(sky, camera); renderer.autoClear = true; renderer.clippingPlanes = cp; } }
 }
@@ -323,26 +351,28 @@ window.__yardReady = true;
 
 // ---- debug hook for automated checks (?debug) ----
 if (DEBUG) {
-  const all = () => [...joustSys.entities(), ...f1Sys.entities(), ...millSys.entities(), ...sbSys.entities(), ...obsSys.entities(), ...villageSys.entities(), ...eastSys.places, eastSys.road, ...newhavenSys.buildings, ...Object.values(metroSys.stations), ...metroSys.trains, ...brtSys.stations, ...motorsSys.entities(), ...portSys.entities(), factory, conveyor, gate, warehouse, whGate, shop, bank, policeStation, fireSys.station, worksSys.works, worksSys.lot.entity, ...worksSys.line.bodies.filter(Boolean), ...worksSys.line.driving, ...worksSys.lot.kept, trainSys, cafe, townHall, lighthouse, range, ...flats, ...homes,
+  const all = () => [...isles.flatMap(s => s.entities()), ...joustSys.entities(), ...f1Sys.entities(), ...millSys.entities(), ...sbSys.entities(), ...obsSys.entities(), ...villageSys.entities(), ...eastSys.places, eastSys.road, ...newhavenSys.buildings, ...Object.values(metroSys.stations), ...metroSys.trains, ...brtSys.stations, ...motorsSys.entities(), ...portSys.entities(), factory, conveyor, gate, warehouse, whGate, shop, bank, policeStation, fireSys.station, worksSys.works, worksSys.lot.entity, ...worksSys.line.bodies.filter(Boolean), ...worksSys.line.driving, ...worksSys.lot.kept, trainSys, cafe, townHall, lighthouse, range, ...flats, ...homes,
     fairSys.pier, ...fairSys.rides, fishingSys.kestrel, ...(incident.heli ? [incident.heli] : []), ...sim.forklifts, ...sim.trucks, ...sim.cars, ...sim.people, ...BOATS, ...sim.pallets];
   const find = id => all().find(e => e.id === id);
   window.yard = {
     sim, zAt, conveyor, shop, whGate, incident, bank, RACK, SHELF, SPOTS, BUS_STOPS, camera, controls, renderer, scene, hourAt, night, PROTO, pose, hooks, PORTALS, nextPortal,
     all:() => all().map(e => ({ id:e.id, kind:e.kind, status:e.info().status })),
     step:s => { for (let t = 0; t < s; t += STEP) sim.step(STEP); },
+    skyOf:() => skyOf(hourAt(sim.t)), share:() => COLOUR.share,
+    colour:(on, now = true) => toggleColour(on, now),
     skip:hours => { shift.goal += hours; shift.h = shift.goal; },
     look:(x, y, k) => { goal = null; setFollow(false); moveTarget(W(x, y, 0)); camera.zoom = baseZoom * k; camera.updateProjectionMatrix(); },
     view:i => { const v = frame(stage.clientWidth, stage.clientHeight, VIEWS[i]); goal = null; moveTarget(v.target); camera.zoom = v.zoom; camera.updateProjectionMatrix(); },
     select:id => select(find(id) ?? null), selected:() => selected?.id ?? null, find,
     // run one frame now (works in a hidden window, where the browser holds animation frames) and count its draw calls
-    drawCalls:() => { tick(performance.now()); return renderer.info.render.calls; },
+    drawCalls:() => { tick(performance.now()); return renderer.info.render.calls; }, shadows,
     // place an online order now (for a home by id, or any): returns the order
     order:id => placeOrder(id ? find(id) : homes[Math.floor(Math.random() * homes.length)]), orders, courier, roadnet:{ trip, locate, kerbStop, EDGES },
     // a robbery now (when the town is quiet): job 'bank' | 'shop' | 'port', plan 'surrender' | 'shootout' | 'getaway' | 'foot',
     // and for a getaway, end 'roadblock' | 'bail' | 'escape'; any left out are drawn as usual
     robbery:(job, plan, end) => { if (incident.phase === 'quiet') { incident.force = { job, plan, end }; incident.next = sim.t; } return incident.phase; },
     // a chimney fire now, at a house by id or any house with a chimney (when none is burning): returns the house
-    worksSys, trainSys, metroSys, brtSys, motorsSys, portSys, eastSys, villageSys, obsSys, sbSys, millSys, f1Sys, joustSys,
+    worksSys, trainSys, metroSys, brtSys, motorsSys, portSys, eastSys, villageSys, obsSys, sbSys, millSys, f1Sys, joustSys, isles,
     // a launch now, if a stack stands on the mount
     // a session at Gull Bay now: 'practice', 'quali' or 'grid' (from which the formation lap, the start and the race follow)
     race:(ph = 'grid') => f1Sys.jump(ph),

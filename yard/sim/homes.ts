@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { hooks, scene } from '../shared';
 import { Part, pose } from '../kernel/part';
 import { pick, rand } from '../kernel/math';
-import { HIP_H, lookOf } from '../models/people';
+import { HIP_H, dress, lookOf } from '../models/people';
 import { PROTO, hourAt, night, sim } from './core';
 import { WALKERS, portal } from './people';
 
@@ -35,7 +35,7 @@ function routine(hh, hour, i) {
 
 // a resident in place: sitting on a seat, standing at the counter, or lying in bed under the duvet
 function figure(name, kind, spot, floor) {
-  const { variant, scale } = lookOf('walker', name), g = PROTO.person.walker[variant].clone();
+  const { variant, scale } = lookOf('walker', name), g = dress(PROTO.person.walker[variant].clone(), name);
   g.scale.setScalar(scale); g.getObjectByName('carry').visible = false;
   const [legL, legR, armL, armR, sit] = ['legL', 'legR', 'armL', 'armR', 'sitLegs'].map(n => g.getObjectByName(n));
   if (kind === 'bed') {

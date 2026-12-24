@@ -5,7 +5,7 @@
   --line:#3d4144; --detail:#2b2e30; --body:#17181a; --deck:#1b1d1f; --ground:#161719; --road:#111213;
   --ink:#868b8f; --ink-hi:#e6e8e9; --live:#f4f5f5;
   --ko:#d9dcde; --ko-deck:#e9ebec; --ko-line:#5a5f63; --glass:#0b0c0c;
-  --sea:#0f1112; --sand:#1c1d1f; --grass:#141517; --snow:#303336;
+  --sea:#0f1112; --sand:#1c1d1f; --grass:#141517; --snow:#303336; --shade:.55; --foam:#4a4f53;
   --mono:var(--font-dm-mono),ui-monospace,"SF Mono",Menlo,Consolas,monospace;
 }
 @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) {
@@ -14,7 +14,7 @@
   --line:#8e9397; --detail:#c3c6c8; --body:#ececeb; --deck:#f3f3f2; --ground:#f0f0ef; --road:#e6e7e7;
   --ink:#6a6f73; --ink-hi:#16181a; --live:#0c0d0e;
   --ko:#2a2c2e; --ko-deck:#3a3d40; --ko-line:#0c0d0e; --glass:#e2e4e4;
-  --sea:#dde0e1; --sand:#f7f7f5; --grass:#e8e9e7; --snow:#fbfbfa;
+  --sea:#dde0e1; --sand:#f7f7f5; --grass:#e8e9e7; --snow:#fbfbfa; --shade:.3; --foam:#fcfdfd;
 } }
 :root[data-theme="light"] {
   color-scheme: light;
@@ -22,7 +22,7 @@
   --line:#8e9397; --detail:#c3c6c8; --body:#ececeb; --deck:#f3f3f2; --ground:#f0f0ef; --road:#e6e7e7;
   --ink:#6a6f73; --ink-hi:#16181a; --live:#0c0d0e;
   --ko:#2a2c2e; --ko-deck:#3a3d40; --ko-line:#0c0d0e; --glass:#e2e4e4;
-  --sea:#dde0e1; --sand:#f7f7f5; --grass:#e8e9e7; --snow:#fbfbfa;
+  --sea:#dde0e1; --sand:#f7f7f5; --grass:#e8e9e7; --snow:#fbfbfa; --shade:.3; --foam:#fcfdfd;
 }
 /* The page around the map. By day it follows the theme; after dark it turns dark in both themes, like the map does,
    so a light page never frames a night-time town. The map itself reads the theme tokens above, never these. */
@@ -41,7 +41,7 @@
 html, body { height:100%; }
 body { margin:0; background:var(--page-bg); color:var(--page-ink); font-family:var(--mono); font-size:13px; padding:16px; overflow:hidden; }
 main { height:100%; }
-figure { margin:0; height:100%; min-height:420px; background:var(--page-panel); border:1px solid var(--page-edge); border-radius:22px; padding:16px 20px; display:grid; grid-template-rows:auto minmax(0,1fr) auto; gap:10px; }
+figure { margin:0; height:100%; min-height:420px; background:var(--page-panel); border:1px solid var(--page-edge); border-radius:22px; padding:16px 20px; display:grid; grid-template:auto minmax(0,1fr) auto / minmax(0,1fr); gap:10px; }
 .cap { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 18px; text-transform:uppercase; letter-spacing:.14em; }
 .cap .hi { color:var(--page-ink-hi); text-transform:none; letter-spacing:.05em; }
 .stage { position:relative; min-height:0; overflow:hidden; border-radius:14px; }
@@ -76,10 +76,22 @@ button:focus-visible { outline:2px solid var(--page-live); outline-offset:2px; }
 .card .foot { display:flex; gap:8px; }
 .card .foot button { padding:5px 12px; font-size:12px; text-transform:uppercase; letter-spacing:.12em; }
 .card .foot button[aria-pressed="true"] { color:var(--page-ink-hi); border-color:var(--page-live); }
-.sites { display:flex; flex-wrap:wrap; gap:4px 16px; }
-.sites button { border:0; background:none; padding:0; border-radius:3px; color:var(--page-ink); text-transform:uppercase; letter-spacing:.14em; }
+.places { display:flex; align-items:center; gap:6px; font-size:12px; min-width:0; }
+/* four places at a time: a strip to scroll, swipe or step along */
+.sites { --w:96px; display:flex; width:calc(var(--w) * 4); overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; overscroll-behavior-x:contain; }
+.sites::-webkit-scrollbar { display:none; }
+.sites button { flex:0 0 25%; scroll-snap-align:start; border:0; background:none; padding:6px 0; color:var(--page-ink); text-transform:uppercase; letter-spacing:.1em; text-align:center; white-space:nowrap; border-radius:3px; }
 .sites button:hover, .sites button[aria-current="true"] { color:var(--page-ink-hi); }
 .sites button[aria-current="true"] { text-decoration:underline; text-underline-offset:5px; }
+.places .step { flex:none; display:grid; place-items:center; width:24px; height:24px; border:0; padding:0; background:none; border-radius:6px; color:var(--page-ink); }
+.places .step:hover:not(:disabled) { color:var(--page-ink-hi); }
+.places .step:disabled { opacity:.3; }
+.places svg { width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:1.25; pointer-events:none; }
+.pick { position:relative; flex:none; display:flex; align-items:center; color:var(--page-ink); }
+.pick:hover { color:var(--page-ink-hi); }
+.pick select { appearance:none; width:132px; height:28px; padding:0 26px 0 10px; border:1px solid var(--page-edge, currentColor); border-radius:8px; background:none; color:inherit; font:inherit; letter-spacing:.06em; text-overflow:ellipsis; cursor:pointer; }
+.pick select option, .pick select optgroup { background:var(--page-panel, Canvas); color:var(--page-ink-hi, CanvasText); letter-spacing:0; }
+.pick svg { position:absolute; right:8px; }
 .note { position:absolute; inset:0; display:grid; place-items:center; text-align:center; padding:24px; line-height:1.6; }
 .coarse { display:none; }
 @media (pointer:coarse) { .fine { display:none; } .coarse { display:inline; } }
@@ -87,6 +99,12 @@ button:focus-visible { outline:2px solid var(--page-live); outline-offset:2px; }
 @media (max-width:600px) {
   body { padding-block:10px; }
   figure { padding:12px 14px; border-radius:18px; }
+  /* on a phone the list goes up beside the clock, and the strip takes the row under them */
+  .places { width:100%; font-size:11px; position:relative; }
+  .sites { flex:1; width:auto; min-width:0; }
+  .sites button { letter-spacing:.06em; padding:9px 0; }
+  .places .step { display:none; }
+  .pick { position:absolute; right:0; bottom:100%; margin-bottom:2px; }
   .card { top:auto; bottom:10px; left:10px; right:10px; width:auto; max-height:55%; }
 }
 @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }

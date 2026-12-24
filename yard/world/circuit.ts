@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { FRONT, SIDE, TOP, W } from '../kernel/iso';
+import { lampLight } from '../kernel/light';
 import { Part, v3 } from '../kernel/part';
 import { rand, wrap } from '../kernel/math';
 import { Path } from '../kernel/path';
@@ -262,6 +263,7 @@ function mast(p: Part, x: number, y: number, a: number) {
   const c = Math.cos(a), s = Math.sin(a), q = (u: number, v: number, z: number) => [x + c * u - s * v, y + s * u + c * v, z];
   beam(p, q(0, -1.6, H), q(0, 1.6, H), 0.3, 'n');
   for (let k = -1; k <= 1; k++) for (const z of [H + 0.4, H + 1.3]) { const o = q(0.35, k * 1.05, z); p.box(o[0] - 0.4, o[1] - 0.4, o[2], 0.8, 0.8, 0.7, 'l'); }
+  lampLight(...q(15, 0, H) as [number, number, number], 25);
 }
 // the footbridge across the pit straight and the pit lane, from the paddock to the grandstand, its board facing east
 function footbridge(p: Part) {

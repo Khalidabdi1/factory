@@ -6,9 +6,12 @@ Goods go from a factory to a warehouse along the main road of a small seaside to
 the town, past a green belt of woods, lies Newhaven, a new city of towers, with a metro, a Metrobus, a car showroom and a
 container port. Beyond Newhaven the land rises into mountains, and the metro runs out through them to Millbrook, a valley
 of farms. An observatory stands on Beacon Hill, and on a spit out over the sea below the valley, Starships are built and
-launched:
+launched. Out in the bay are the islands: the Colosseum, then and now; the pyramids; a castle; an acropolis; a volcano with
+ski runs down one side; two castles whose armies fight every noon; and Halcyon, a city of the day after tomorrow, with its
+airport:
 - Behind both towns are hills; in front of them, the sea. Woods ring them round.
-- A day passes in six minutes. Windows, street lamps, headlights and the lighthouse come on at dusk.
+- A day passes in six minutes. The shadows swing round with the sun. Windows, street lamps, headlights and the lighthouse
+  come on at dusk, light the ground under them, and show in the sea.
 - There is no dashboard. Click anything and a card shows its live details; click a vehicle and its route appears.
 
 ![Fig 1 at dusk: the town blocks with the bus selected, its route dashed round the two southern blocks and its next stop marked](docs/factory-yard.png)
@@ -35,6 +38,7 @@ To build the site, run `npm run build`. It writes plain HTML and JS to `out/`, s
 | `yard/kernel/` | The iso projection, `Part` (boxes, faces, hairlines, text), `Path`, the corridor graph and the seeded random numbers |
 | `yard/theme.ts` | Tokens → materials, and the day/night blend |
 | `yard/models/`, `yard/world/` | Vehicles, people, boats, and the static town |
+| `yard/shore.ts`, `yard/isles.ts` | Where the land meets the sea, and the islands: their outlines, heights and the constants their builders share |
 | `yard/land.ts` | The east country's land: the hills, the gorge and the moor, and the corridors cut through them for the line and the roads |
 | `yard/sim/` | The simulation: clock, traffic, trucks, forklifts, people, homes, the shop and its courier, the police and the robbers, the fire station, the pier, fishing, weather, Car Works and the train; Newhaven's traffic and people, the metro, the Metrobus, Newhaven Motors, the port and the container truck; the east country, Millbrook, the observatory, Starbase, Knoll Mill, the Grand Prix and the tourney |
 | `yard/view.ts` | Camera, selection, card, routes, peeking into buildings, the frame loop, keys |
@@ -65,6 +69,15 @@ The engine runs once per page load. React draws the plate, and the engine drives
 | **Knoll Mill** | A tower mill of 1814 on a knoll above Millbrook's hay meadow: a limewashed brick tower, a reefing stage at the stone floor, a tarred boat-shaped cap with a fantail, and four patent sails. A cart of wheat stands by the door. |
 | **Circuit** | Gull Bay Circuit, a Grand Prix track on the plain east of Millbrook, between the mountains and the Vale Road: 1.5 km and fifteen turns, from Paddock Bend and the Knoll Hairpin through the Esses to the Harbour Hairpin and the Last Corner. Run-offs of asphalt and gravel with tyre walls, kerbs at every apex, a pit lane and a pit building of ten garages with Race Control's tower and the podium, the main grandstand on the road, the Hillside and Infield stands, a footbridge, the start gantry, floodlight masts, marshal posts, the paddock, a medical centre with its helicopter pad, and a car park across the road. The plate was widened east to make room. |
 | **Tiltyard** | On the common east of the Plough: a palisaded ground with the lists in it, a sand field with the tilt down its middle hung with striped cloth, the royal stand under a striped canopy with the lord's and lady's chairs, the herald's score board (the cheque), four striped pavilions, racks of lances at both ends, a quintain and banners. |
+| **Rome** | Isola Romana, an island off the coast road. The Colosseum on its terrace, in AD 80 or as it stands today (its card has a button that changes it); the forum with its temple, an arch and a column; insulae and a street of shops; a harbour with a lighthouse, a trireme and a grain ship. An aqueduct of three tiers comes over the strait to it from Harrow Ridge. |
+| **Pyramids** | The Desert Isle: three pyramids in courses on the diagonal, as at Giza, the queens' beside them; the Sphinx in its quarry with a causeway up; a dig in squares, tents, a landing stage. The Great Pyramid opens in section. |
+| **Castle** | Castle Rock, below the Tiltyard: a curtain wall and towers, a keep, a great hall and a chapel, a gatehouse with a portcullis and a drawbridge at the end of a causeway, a trebuchet on the seaward side |
+| **Acropolis** | Temple Rock: the great temple with masons' scaffolding, the porch of the maidens, the gate and the little temple beside it, a bronze goddess, and a theatre cut into the south slope |
+| **Football** | Harbour Point, after Zaha Hadid Architects' Al Janoub Stadium in Al Wakrah: a white shell of thirty-four pleats fanned from two arches, bronze eaves, a lattice of glass, a planted podium with arched openings on the water, and a sail that closes the roof. Come close, or click it, and the near half of the shell comes off. |
+| **Volcano** | Mount Ember, 128 m: a crater, ravines, last eruption's lava down to the sea, a snowy shoulder with three ski runs and a gondola, and a village at the foot |
+| **Battle** | Rosemarch, an island field between two English castles: Whitethorn, square and white, and Blackthorn, round and dark |
+| **Halcyon** | A city designed for this map in the manner of Zaha Hadid, on its own island. The Confluence, two towers that turn about each other; the Loop, a building bent into a ring; the Reed, 226 m, in a cage of white helices; the Petals; Pebble Court and its seven bridges; the Swell, a concert hall under three waves of pavement; the Ribbon; the Coil, a farm on a ramp; Halcyon Hall, the maglev's station; a vertiport; the Skip, a bridge that comes over from the coast in three bounds; and long low blocks between them. The lines of the ground part round every one. |
+| **Airport** | Halcyon Field, south of the city: a terminal like a sleeping bird with the maglev running in under it, six stands with bridges, a tower, a hangar, a taxiway and a 730 m runway |
 
 ![Newhaven by day: Newhaven Central's woven lattice among the Financial District's towers, Newhaven Motors and its car towers at the foot of the hills, the metro's viaducts, and the container terminal on the waterfront](docs/newhaven.png)
 
@@ -197,11 +210,29 @@ Each stage only runs as fast as the next one lets it:
 - Full towers keep CS-1 waiting at the showroom.
 - A Mega Bay waits on the Starfactory for its next piece and on the Engine Shop for its engines, and the pad waits for both a booster and a ship.
 
+**On the islands:**
+
+- **The Colosseum.** In AD 80 the games run from nine: pairs of gladiators salute, fight, and one is spared. In the afternoon the arena floods and four galleys fight on it. Today there are visitors instead. Click it and the near wall opens down to the passages under the arena.
+- **The pyramids.** A caravan of camels goes round all day. From eight to eleven at night light climbs the pyramids course by course.
+- **The castle.** The drawbridge comes down at half past six and goes up at nine. Every two hours the trebuchet is wound down and throws a stone out to sea.
+- **The acropolis.** Visitors by day; at seven in the evening a play in the theatre, with masks and a chorus.
+- **The football.** One match a day, kicked off at three. Nothing in it is scripted: twenty-two players keep a shape, pass, run, shoot and save. The crowd comes in from an hour before, does a wave now and then, and gets up for a goal. The sail runs out over the pitch in the rain and through the midday heat.
+- **Mount Ember.** Skiers ride up and come down three runs. Every few minutes the mountain erupts: the lift clears, rocks fly, and lava goes down to the sea on the far side.
+- **The battle.** At noon the horns sound. Eighty-three from each castle march out and draw up: billmen and swordsmen, archers behind, horse on the wings, a lord with the banner. The archers shoot, the lines close, the horse go in, and it is settled man by man. The side that breaks runs for its gate; the winners hang their banner over it till morning. Nobody dies: the fallen get up in the truce and everyone walks home.
+- **Halcyon.** Three maglev trains go round and through the Loop; pods with nobody driving go over the Skip to the coast and back; air taxis climb between the vertiport, the top of the Confluence and the airport; water taxis go round the island. At nine in the evening two hundred and forty drones draw over the basin: a sphere, the kingfisher the city is named for, a knot, a wave.
+- **Halcyon Field.** Five aircraft, two of them flying wings, land from the west, taxi in, are pushed back and go again, one at a time on the runway.
+
+![Halcyon by day: the Reed, the Confluence and the Loop behind, the Petals and Pebble Court to the right, the maglev's track round the basin and the airport in front](docs/halcyon.png)
+
+![Newhaven and its port in colour: the towers' tinted glass, painted flats, red cranes over a ship of coloured boxes, and the woods and hills behind](docs/colour.png)
+
+![Harbour Point's pleated white shell with its opening over the pitch, the Colosseum beside it and the aqueduct in front](docs/stadium.png)
+
 ## Controls
 
 | Action | Mouse / touch | Keys |
 | --- | --- | --- |
-| Go to a place | Factory · Warehouse · Shop · Town · Coast · Car Works · Newhaven · Metro · Motors · Port · East · Village · Sky · Starbase · Circuit, top right | `1`–`9`, `P`, `E`, `V`, `O`, `S`, `R` |
+| Go to a place | the strip top right, four at a time, or the All places list | `1`–`9`; `P` port, `E` east, `V` village, `O` sky, `S` Starbase, `R` circuit; `C` Rome, `Y` pyramids, `K` castle, `A` acropolis, `G` football, `M` volcano, `B` battle; `H` Halcyon, `L` airport |
 | Whole map | ⌂ button | `0` |
 | Skip ahead six hours | clock button | `N` |
 | Pan | drag | arrow keys |
@@ -211,14 +242,15 @@ Each stage only runs as fast as the next one lets it:
 | Close the card | × button, or click empty ground | `Esc` |
 | Pause | ❚❚ button | `Space` |
 | Light / dark | ◐ button | `T` |
+| Colour, or back to black and white | ⚬⚬⚬ button | `U` |
 
-Some cards have buttons: Look inside on buildings, stations, homes, the Beacon Telescope's dome, Starbase's factory, shop and bays, Knoll Mill and the pit building at Gull Bay, Follow the leader at the circuit, Track on a rocket, Track on an order or a fire, Follow ENG-1 at the fire station, and Follow a new car at Car Works.
+Some cards have buttons: Look inside on buildings, stations, homes, the Beacon Telescope's dome, Starbase's factory, shop and bays, Knoll Mill and the pit building at Gull Bay, Follow the leader at the circuit, Track on a rocket, Track on an order or a fire, Follow ENG-1 at the fire station, and Follow a new car at Car Works; on the islands, the Colosseum's change between AD 80 and today, Kick off now, Sound the horns, Send up the drones, and Follow on the next flight.
 
 When something that moves is selected, the map draws its route as a dashed line and rings its next stop:
 - Trucks and the bus show their whole loop.
 - Cars, forklifts and people show the way ahead.
 
-The warehouse, the shop, the bank, the fire station, Car Works, the metro stations, Newhaven Motors' showroom, the observatory's main dome, Starbase's Starfactory, Engine Shop and Mega Bays, Knoll Mill, the pit building at Gull Bay, and the homes are closed buildings. Select one, or anything inside it, and it opens up as a section drawing so you can see in. The stations and the showroom also open when you zoom in close over them.
+The warehouse, the shop, the bank, the fire station, Car Works, the metro stations, Newhaven Motors' showroom, the observatory's main dome, Starbase's Starfactory, Engine Shop and Mega Bays, Knoll Mill, the pit building at Gull Bay, and the homes are closed buildings. Select one, or anything inside it, and it opens up as a section drawing so you can see in. The stations, the showroom and the football ground also open when you zoom in close over them.
 
 ## How the skill carries over to WebGL
 
@@ -227,10 +259,12 @@ ai-iso-skill draws SVG figures with a small projection kernel. This page keeps t
 - **Same projection.** The skill's `P(x,y,z)` (+x down-right, +y down-left, +z up) is exactly an orthographic camera looking down `(-1,-1,-1)`. `W(x,y,z)` swaps y and z into three.js's y-up world, so the whole scene is written in the skill's coordinates.
 - **Same kernel.** `plane(O,U,V)`, `TOP`, `FRONT`, `SIDE` and `box(x,y,z,w,d,h)` keep their meanings. Doors, windows, ribs, road paint, zebras, signs, clock faces and text are drawn flat in a face's own 2D units and placed with that face's matrix.
 - **Hairlines.** Every edge is a `LineSegments2` exactly 1 CSS pixel wide at any zoom, the WebGL equivalent of `vector-effect: non-scaling-stroke`. Faces are flat, unlit and opaque, so the depth buffer hides lines behind them.
+- **Colour.** The map is drawn in two greys, and can be in colour: press the three rings and it spreads over everything from the middle of the view. Each house, car, coat and container has its own; the sea goes from turquoise over the sand to deep blue; glass carries streaks of sky; clouds drift their shadows over the fields; the sky behind the map turns with the hour, gold at sunrise and sunset; and after dark the windows are lit warm, a few of them cold. The choice is remembered.
+- **Light.** Faces stay flat: a face turned from the sun, or in something's shadow, is its colour one step darker. Lamps light a pool under them, baked into one map of the whole plate, and show as streaks in the sea.
 - **Day and night.** Every colour is a CSS custom property, with one set for dark and one for light. Through the evening the materials slide toward a single night palette. Windows and lamps are two extra fills that light up as everything else darkens.
 - **Section drawings.** The warehouse, the shop, the bank, the fire station, Car Works, the metro stations, the showroom, the main dome on Beacon Hill, Starbase's four buildings, the pit building at Gull Bay and every home have a shell and a cut. The cut follows technical drawings: walls cut low and hatched on the cut, and the roof as an outline only. Knoll Mill, being a tower, is cut the other way: down the middle, its near half taken away, so all five floors show at once.
 - **The look.** It uses two greys for lines and one `--live` colour, reserved for what is live: the selection and its route, a busy bay's lamp, a forklift's beacon, the police and fire light bars, the bank alarm, gunfire and the helicopter's searchlight, a chimney's flames, a welding robot's sparks, a rocket's exhaust and the lighthouse beam. Goods and uniforms use the two-tone fill.
-- **The frame.** The page is a plate with `Fig 1` and the clock (and `night`, `rain` or `fog` when it is), the places, the instruction and a live readout in the four corners. At night the whole page goes dark, even in the light theme, and the ◐ choice is remembered.
+- **The frame.** The page is a plate with `Fig 1` and the clock (and `night`, `rain` or `fog` when it is), the places, the instruction and a live readout in the four corners. The places show four at a time in a strip that scrolls, with a list of them all beside it. At night the whole page goes dark, even in the light theme, and the ◐ choice is remembered.
 
 three.js and the font are bundled with the site, so it runs without loading anything from elsewhere.
 
@@ -245,11 +279,13 @@ three.js and the font are bundled with the site, so it runs without loading anyt
   - `drawCalls()` draws one frame and counts its draw calls (it works in a hidden window too).
   - `order(id)` places an online order now, for that home or any home.
   - `robbery(job, plan, end)` starts a robbery now, when the town is quiet: `job` is `'bank'`, `'shop'` or `'port'`, `plan` is `'surrender'`, `'shootout'`, `'getaway'` or `'foot'`, and `end` (for a getaway) is `'roadblock'`, `'bail'` or `'escape'`. Any left out are chosen as usual.
+  - `colour(on)` turns the colour map on or off at once.
   - `weather(kind, seconds)` brings `'rain'`, `'fog'` or `'clear'`.
   - `fire(id)` starts a chimney fire now, at that house or any house.
   - `train()` brings the next train in now.
   - `launch()` starts the count now, if a stack stands on the mount at Gull Spit.
   - `joust()` starts the day's jousting at Millbrook now.
+  - `isles` holds the islands' systems in the order Rome, pyramids, castle, acropolis, football, volcano, battle, Halcyon, airport: `isles[4].start()` kicks off a match, `isles[6].sound()` sounds the horns, `isles[7].begin()` sends up the drones.
   - `race(session)` starts a session at Gull Bay now: `'practice'`, `'quali'` or `'grid'` (the formation lap, the start and the race follow from the grid).
   - The `incident`, `sim`, `shop`, `bank`, `fireSys`, `worksSys`, `trainSys`, `metroSys`, `brtSys`, `motorsSys`, `portSys`, `obsSys`, `sbSys`, `millSys`, `f1Sys` and `joustSys` state are there too.
 - `?seed=<number>` changes the random seed. The simulation runs on a fixed 1/60 s step, so a given seed always plays out the same way.

@@ -49,12 +49,12 @@ The React component and the engine share a contract: the engine finds the plate'
 ## Coordinates and drawing
 
 - **Coordinates.** Scene code uses the skill's frame: +x east (down-right on screen), +y south toward the sea (down-left), +z up. `W(x, y, z)` maps that to three.js's y-up world. The orthographic camera looks down (-1,-1,-1), so only south faces (`FRONT`) and east faces (`SIDE`) are seen. Put doors, signs and windows that matter on those faces.
-- **Sizes.** 1 unit = 1 m. The world is `WORLD`: x −60–2420 and y −84–420 (the east country past x 1000, `EAST` in `land.ts`). The old town is x 0–440; the green belt of woods x 440–520; Newhaven (`CITY`) x 520–960; woods again to the east edge. The hills are at y < −4, the main road (Riverside Rd, Newhaven Blvd in Newhaven) at y 124–138, Market St (Exchange St) at y 198–212, Coast Rd (the Esplanade) at y 260–274, the beach at y 279–296 and the sea from y 296. Newhaven Motors stands on a terrace north of the railway (`MOTORS`), the port on land made out over the sea (`PORT`, y 279–340). The full table is at the top of `yard/layout.ts`.
+- **Sizes.** 1 unit = 1 m. The world is `WORLD`: x −60–2420 and y −84–960, the islands (`yard/isles.ts`) south of y 296 (the east country past x 1000, `EAST` in `land.ts`). The old town is x 0–440; the green belt of woods x 440–520; Newhaven (`CITY`) x 520–960; woods again to the east edge. The hills are at y < −4, the main road (Riverside Rd, Newhaven Blvd in Newhaven) at y 124–138, Market St (Exchange St) at y 198–212, Coast Rd (the Esplanade) at y 260–274, the beach at y 279–296 and the sea from y 296. Newhaven Motors stands on a terrace north of the railway (`MOTORS`), the port on land made out over the sea (`PORT`, y 279–340). The full table is at the top of `yard/layout.ts`.
 - **The `Part` builder.** It collects faces and lines into a few draw calls. Shapes: `box(x,y,z,w,d,h,tone)`, `extrude`, `cylZ`, `cylY`, `geo`. Flat detail: `draw(M, segs)`, `rect2`, `fill2` and `text`, drawn in a face's local 2D units through `TOP`, `FRONT`, `SIDE` or `plane()`. Finish with `build(name)`.
 - **Tones.** `n` is the normal body/deck. `k` is two-tone, for goods and uniforms. `l` (lamps) and `w` (windows) light up at night by themselves. `g` is glass, `gs` grass, `s` sand.
 - **Lines.** Every line is a 1 CSS px `LineSegments2`. Faces are flat, unlit and opaque.
 - **Colour.** Never hard-code colours in scene code; use tokens. `--live` is reserved for live state: the selection, the route, busy lamps, beacons, police lights, alarms and the lighthouse beam. `glow(group, on)` swaps a part's faces to the live fill.
-- **Draw calls.** Keep the whole-plate home view at or below about 1.9k (`renderer.info.render.calls`), and a place's own view well under that (Newhaven about 1.3k, the port about 550). Merge static things into one `Part`; things there are many of (pallets, parked cars, a tower's cars, the yard's boxes) use the single-fill tones or one shared part. Give moving pieces their own group only when they animate. Far zoom (`TINY`) swaps people for a one-part "lite" model; at `FAR` people go, cars and trains are lite, small text (`setTextFar`) and the port's ropes are left out, and tractors are one block each.
+- **Draw calls.** Keep the whole-plate home view at or below about 2.3k by day with the shadow pass (`renderer.info.render.calls`), and a place's own view well under that (Newhaven about 1.3k, the port about 550). Merge static things into one `Part`; things there are many of (pallets, parked cars, a tower's cars, the yard's boxes) use the single-fill tones or one shared part. Give moving pieces their own group only when they animate. Far zoom (`TINY`) swaps people for a one-part "lite" model; at `FAR` people go, cars and trains are lite, small text and close-set lines (line kinds `fine`, `hair`; `setTextFar`) and the port's ropes are left out, and tractors are one block each.
 - **Lit tones.** `w`/`window` and `l`/`lamp` light up after dark; `screen` is a pierced screen's holes, dark by day and lit at night (Newhaven Central's lattice). A lit band too thin to see under its own outline is drawn with `{ lines:false }`.
 
 ## Simulation rules
@@ -328,3 +328,46 @@ circuit built; 30 the race weekend run on it; 31 docs and figures. Nothing is pu
   look `newhaven`), Najd Av is Highland Av, Souq St is Exchange St (`CITY.exchange`), the Corniche is the Esplanade
   (`CITY.esplanade`), Wadi Park is Stonebrook Park; the towers, ships and ports of call took English or other names, and
   the people of the town and the city English ones. Newhaven's people dress like everyone else's.
+
+## Wonders and light (December 2026)
+
+The owner asked for better graphics and new places, all in one pull request, then for a film of it. `isles` in `yard/index.ts`
+lists the island systems; each returns `{ base, peeks, entities, vehicles, update, detail, frame? }` (`frame` runs once a
+drawn frame, for what is laid out by hand). To add a place: its constants and outline in `isles.ts` (`isle(name, shore, z)`,
+which `zAt` reads), a builder in `world/`, a system in `sim/`, a line in `isles`, a `VIEWS` entry, a key and a `STILL` kind in
+`view.ts`, and a row in `PLACES` (`components/YardFigure.tsx`).
+
+- Phase 33: light (`kernel/light.ts`). Shaders are patched onto the flat materials: `sunAt(h)` turns the sun, `Shadows` draws
+  its own 2048 map of what is on `CAST_LAYER`, and a face away from the sun or in shadow is one step darker (`--shade`).
+  `lampLight(x, y, z, r, even)` and `glint(...)` register lamps while building; `bakeLight(WORLD)` bakes them, and the distance
+  to the shore, into one RGBA map a texel a metre, so call it after everything is built. The sea draws swell, surf along `LAND`
+  and the lamps' streaks in its own shader. `world/headlights.ts` lights the road before each vehicle.
+- Phase 34: the islands. `shore.ts` is outlines and distances; `landfall(poly)` tells the surf about land. Looks that need
+  random numbers use `lcg(seed)` (`world/isle.ts`), never `rand()`, so the town stays as it was. `sim/folk.ts` is people on an
+  island's paths, `sim/places.ts` one card per building of a merged part.
+  - Rome (`ROME`), the pyramids (`GIZA`), the castle (`CASTLE`), the acropolis (`ACRO`), Mount Ember (`EMBER`, `RUNS`, `LAVA`).
+    The ski runs are on the volcano because the northern peaks are too low for them.
+  - The port's ship leaves by `OUT`, east then south at x 1000: she used to sail through Gull Spit. Keep islands clear of it.
+- Phase 35: the football ground (`PITCH`, `world/stadium.ts`), after Al Janoub Stadium. `skin(h, t, k, lay)` is the shell: h the
+  half, t along the arch, k down to the eaves, lay toward the fold. `stadiumShell(near)` is in two parts, so `peek` takes off
+  only what stands before the pitch; `buildSail` is scaled out from the beam by the sim.
+- Phase 36: Rosemarch (`ROSE`, `world/roses.ts`, `sim/roses.ts`). `Host` (`kernel/host.ts`) draws many small moving things in a
+  few calls: parts are stamps, put down each frame into one mesh a fill and one a line. Use it for crowds that move; its
+  meshes take no clicks. The battle's phases are muster, parley, arrows, melee, rout, triumph, truce, peace.
+- Phase 37: Halcyon (`CITY2`, `world/flow.ts`, `world/halcyon.ts`, `sim/halcyon.ts`). `floors` lofts a building from a section
+  `(angle, share of height)`; `tube`, `sheet` and `strip` do the rest. The buildings are original, in Zaha Hadid's manner; keep
+  new ones so. `field` is a stream round the obstacles in `OBST`: its level lines are the ground's drawing (`levels`), its bands
+  are planted (`band`), the blocks (`BLOCKS`) lie along it and people walk it (`GRAINS`). A new building goes in `OBST`.
+- Phase 38: Halcyon Field (`FIELD`, `world/airport.ts`, `models/planes.ts`, `sim/airport.ts`). Everything on the ground moves one
+  way round, and `runway(me)` keeps the runway to one at a time. A plane past the plate's edge is in `sky`.
+- Phase 39: colour (`kernel/paint.ts`). Every triangle carries a paint number (`Part.ink` → the `aPaint` attribute; 0 takes the
+  fill's own colour, `FILL_C`). It comes from the builder (`painted('leaf', () => …)` for everything drawn inside, `wearing({ body:'peach' }, …)`
+  for some fills only) or, for a whole part, from the name it is built under (`scheme('names', { fill: paint })`; a list is dealt round).
+  `Part.geo` paints crowns, pines, rocks and sunshades by their shape. Clones change paints with `repaint` (cars' `coat`, people's `dress`).
+  `RICH` in `light.ts` is what the shaders add to the flat paints, in colour only: a tone for each way a face looks, mottled ground
+  (`grain` fills), streaks of sky on `glass`, cloud shadows, the sea's depth; `skyOf(h)` is the sky behind the map.
+  The shaders mix grey to paint by `uWash`, a circle on the screen; `uSky` gilds sunrise and sunset. A new thing needs a scheme, or it
+  comes out cream. The mono map must not change: paints are never read there. `Host.put` takes a paint for unpainted stamps.
+- The header's strip shows four places and follows the view; the list beside it has them all.
+- `controls.update()` right after its target is set matters: before it the camera looks at the origin and `frame()` measures wrong.
+- Views 15–23: Rome `C`, pyramids `Y`, castle `K`, acropolis `A`, football `G`, volcano `M`, battle `B`, Halcyon `H`, airport `L`.
