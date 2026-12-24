@@ -4,14 +4,14 @@ import { blob, edgeDist, inside, rectPoly, roundPoly, type Pt } from './shore';
 // Plain arithmetic, no scene: where each piece of new land south of the coast lies, its outline, and how high it stands
 // at a point (layout's zAt reads it, so people walk on it). The builders in world/ draw it, the sims in sim/ live on it.
 //
-//   Wembury Point   x 1036–1232, y 286–436    made land off the coast road: the football ground
+//   Harbour Point   x 1026–1242, y 284–446    made land off the coast road: the football ground
 //   Isola Romana    x 1030–1306, y 450–772    the Colosseum on its terrace, the forum, the harbour on the south side; the
 //                                             aqueduct comes over the strait to it from Harrow Ridge, along x 1254
 //   Desert Isle     x 1336–1780, y 462–806    the pyramids and the Sphinx
 //   Castle Rock     x 1946–2086, y 306–424    the castle, by its causeway from the coast road
 //   Temple Rock     x 2140–2404, y 300–478    the acropolis
 //   Ember Isle      x 1812–2412, y 524–892    the volcano, the snow and the pistes on its shoulder, the village
-//   Farrow Field    x  −52– 956, y 500–812    the airport
+//   Rosemarch       x  742– 976, y 468–806    two castles and the field their armies fight over
 export type Isle = { name: string, shore: Pt[], z: (x: number, y: number) => number, box: number[] };
 const ss = (a: number, b: number, v: number) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 const boxOf = (p: Pt[]) => [Math.min(...p.map(q => q[0])), Math.max(...p.map(q => q[0])), Math.min(...p.map(q => q[1])), Math.max(...p.map(q => q[1]))];
@@ -76,3 +76,9 @@ export const EMBER_ISLE = isle('Ember Isle', blob(2112, 706, 278, 164, 3.1, 0.05
 // the runs, from the top station down to the village
 export const RUNS: [string, string, number[][]][] = [['Cinder', 'blue', [[2094, 726], [2070, 742], [2084, 764], [2052, 776], [2060, 796], [2030, 806], [2016, 818]]], ['Ash Wednesday', 'red', [[2090, 720], [2058, 722], [2040, 746], [2036, 772], [2022, 790], [2012, 816]]], ['The Chimney', 'black', [[2096, 716], [2060, 700], [2020, 716], [2004, 752], [2008, 784], [2006, 812]]]];
 export const LAVA = [[2152, 694], [2184, 704], [2222, 700], [2262, 716], [2306, 712], [2350, 724], [2412, 723]];
+
+// ---- Rosemarch ----
+// The field between two castles: Whitethorn at its north end, Blackthorn at its south, their gates facing each other
+// over it. Each castle is a ward (half its width, half its depth) round its middle.
+export const ROSE = { z:2.8, field:[858, 636], w:34, d:25, castles:[[858, 522], [858, 752]], wall:8.4 };
+export const ROSEMARCH = isle('Rosemarch', blob(858, 637, 112, 160, 5.2, 0.045), (() => { let sh: Pt[]; return (x: number, y: number) => { sh ??= ROSEMARCH.shore; return 0.7 + (ROSE.z - 0.7) * ss(1, 13, edgeDist(sh, x, y)); }; })());

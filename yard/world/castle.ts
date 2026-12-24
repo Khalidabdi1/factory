@@ -15,20 +15,20 @@ import { flat, lcg, offset, outline, skirt } from './isle';
 // the rock the trebuchet, pointed out to sea.
 const Z = CASTLE.z, [WX0, WX1, WY0, WY1] = CASTLE.ward, H = CASTLE.wall, T = 2.6, R = CASTLE.tower, GY = CASTLE.gateY;
 export const WALK = Z + H;   // the wall-walk
-const slit = (p: Part, M: THREE.Matrix4, u: number, v: number, h = 1.8) => p.fill2(M, u - 0.18, v, 0.36, h, 'window', 0.03).rect2(M, u - 0.18, v, 0.36, h, 'line', 0.035);
+export const slit = (p: Part, M: THREE.Matrix4, u: number, v: number, h = 1.8) => p.fill2(M, u - 0.18, v, 0.36, h, 'window', 0.03).rect2(M, u - 0.18, v, 0.36, h, 'line', 0.035);
 // battlements along a wall's edge from a to b: a parapet, and merlons standing on it
-function crenels(p: Part, a: number[], b: number[], z: number, t = 0.5) {
+export function crenels(p: Part, a: number[], b: number[], z: number, t = 0.5) {
   const L = Math.hypot(b[0] - a[0], b[1] - a[1]), ax = Math.abs(b[0] - a[0]) > Math.abs(b[1] - a[1]), x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]); p.box(x, y, z, ax ? L : t, ax ? t : L, 0.6);
   const n = Math.floor(L / 2.1), s = L / n; for (let i = 0; i < n; i++) p.box(x + (ax ? i * s + s * 0.22 : 0), y + (ax ? 0 : i * s + s * 0.22), z + 0.6, ax ? s * 0.56 : t, ax ? t : s * 0.56, 1.0);
 }
-function roundTower(p: Part, x: number, y: number, r: number, h: number, cone = false) {
+export function roundTower(p: Part, x: number, y: number, r: number, h: number, cone = false, Z = CASTLE.z) {
   p.cylZ(x, y, Z - 3, r * 1.07, 3.6, 18).cylZ(x, y, Z + 0.6, r, h - 0.6, 18).cylZ(x, y, Z + h, r + 0.45, 0.7, 18); const n = 12;
   for (let i = 0; i < n; i++) { const t = (i + 0.5) / n * Math.PI * 2, q = 0.16, pts = [t - q, t + q].flatMap(a => [[x + (r + 0.42) * Math.cos(a), y + (r + 0.42) * Math.sin(a)], [x + (r - 0.25) * Math.cos(a), y + (r - 0.25) * Math.sin(a)]]); p.extrude([pts[0], pts[2], pts[3], pts[1]].map(([a, b]) => [a, b, Z + h + 0.7]), [0, 0, 1.1], 'n'); }
   for (const [z, a] of [[3.4, 0.35], [7.4, 1.15], [10.6, 0.5]]) if (z < h - 1.5) for (const s of [a, Math.PI / 2 - a * 0.4]) { const c = Math.cos(s), d = Math.sin(s), e = r + 0.04, w = 0.17; p.poly('window', [W(x + e * c + d * w, y + e * d - c * w, Z + z), W(x + e * c - d * w, y + e * d + c * w, Z + z), W(x + e * c - d * w, y + e * d + c * w, Z + z + 1.7), W(x + e * c + d * w, y + e * d - c * w, Z + z + 1.7)]); }
   if (cone) { p.geo(new THREE.ConeGeometry(r * 0.86, r * 1.5, 14), new THREE.Matrix4().makeTranslation(...W(x, y, Z + h + 0.7 + r * 0.75).toArray()), 'k'); }
   for (let z = 2; z < h - 1; z += 2.1) { const a = ((z * 7) % 3) * 0.4 - 0.2, b = a + 0.5; p.seg('detail', W(x + (r + 0.02) * Math.cos(a), y + (r + 0.02) * Math.sin(a), Z + z), W(x + (r + 0.02) * Math.cos(b), y + (r + 0.02) * Math.sin(b), Z + z)); }
 }
-const stones = (p: Part, M: THREE.Matrix4, w: number, h: number, n: number, seed: number) => { const r = lcg(seed); for (let i = 0; i < n; i++) { const u = r() * (w - 2), v = 0.6 + Math.floor(r() * (h - 1) / 0.8) * 0.8; p.draw(M, [u, v, u + 1 + r(), v], 'detail', 0.02); if (r() < 0.5) p.draw(M, [u, v, u, v + 0.8], 'detail', 0.02); } };
+export const stones = (p: Part, M: THREE.Matrix4, w: number, h: number, n: number, seed: number) => { const r = lcg(seed); for (let i = 0; i < n; i++) { const u = r() * (w - 2), v = 0.6 + Math.floor(r() * (h - 1) / 0.8) * 0.8; p.draw(M, [u, v, u + 1 + r(), v], 'detail', 0.02); if (r() < 0.5) p.draw(M, [u, v, u, v + 0.8], 'detail', 0.02); } };
 export function buildCastle() {
   const p = new Part(), sh = CASTLE_ROCK.shore, C = [2016, 370], rr = lcg(12);
   // the rock: ledges up from the sea to the ward's level
